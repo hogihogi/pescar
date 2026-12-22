@@ -1,0 +1,26 @@
+# 依存パッケージ・ビルド成果物
+node_modules
+dist
+.cache
+.wrangler
+*.tsbuildinfo
+
+# 環境変数・秘密情報
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# ログ
+*.log
+npm-debug.log*
+
+# Claude Code の個人用設定
+.claude/settings.local.json
+
+# OS が自動で作るファイル
+Thumbs.db
+desktop.ini
+.DS_Store
+# 取得スクリプトが生成する配信物
+src/client/public/
