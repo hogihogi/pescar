@@ -10,6 +10,21 @@ dist
 .env.*
 !.env.example
 .dev.vars
+.npmrc
+.netrc
+.git-credentials
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Python (diffusion-scores)
+__pycache__/
+*.pyc
+.venv/
+venv/
 
 # ログ
 *.log
@@ -17,6 +32,8 @@ npm-debug.log*
 
 # Claude Code の個人用設定
 .claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
 
 # OS が自動で作るファイル
 Thumbs.db
