@@ -81,6 +81,8 @@ export const table = ( () => { // tile 0,0 is the dormant volcano; neighbours al
 const mt = i => ( ( i % TAB ) + TAB ) % TAB;
 export const tileOf = ( x, o ) => Math.floor( ( x - ISLE[ o ] ) / L + .5 );
 export const isleAt = ( i, j ) => table[ mt( j ) * TAB + mt( i ) ];
+// The kind of island whose waters these are, or - 1 out at sea and by the continent.
+export const isleNear = ( x, z ) => { const i = tileOf( x, 0 ), j = tileOf( z, 1 ), v = isleAt( i, j ), a = x - ISLE[ 0 ] - i * L, b = z - ISLE[ 1 ] - j * L; return v < ISLES - 1 && a * a + b * b < 50 * 50 ? v : - 1; };
 let forced = - 1; export const use = k => { forced = k; }; // look at one island whatever the tile, while building
 const isleFor = ( x, z ) => forced < 0 ? isleAt( tileOf( x, 0 ), tileOf( z, 1 ) ) : forced;
 const VD = [], VT = [], work = new Float32Array( BN * NY * BN ); let live = false;

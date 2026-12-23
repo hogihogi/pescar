@@ -7,17 +7,18 @@ export const hpFor = size => Math.max( 1, Math.round( size * 100 ) ); // 1 HP pe
 // Chance of landing the fish when it is played sensibly: 90% up to 20 cm, falling to 50% at 150 cm and beyond.
 export const oddsFor = size => .92 - .42 * Math.min( 1, Math.max( 0, ( size - .2 ) / 1.3 ) );
 const PLAIN = { power: 1, strain: 1, slip: 1 };
-export function begin( b, size, rod = PLAIN ) { b.rod = rod; b.max = b.hp = hpFor( size ); b.size = size; b.tension = 30; b.mood = CALM; b.turn = 0; b.slack = 0; b.damage = 0; b.result = ''; return b; }
+// haul: beyond 3 m a fish tires by its own weight, or a fight with a giant would never end.
+export function begin( b, size, rod = PLAIN ) { b.rod = rod; b.max = b.hp = hpFor( size ); b.haul = Math.pow( Math.max( 1, b.max / 300 ), .75 ); b.size = size; b.tension = 30; b.mood = CALM; b.turn = 0; b.slack = 0; b.damage = 0; b.result = ''; return b; }
 // Plays one command. b.result becomes 'caught', 'snapped', 'unhooked' or 'escaped' when the fight ends.
 export function command( b, c, rnd = Math.random ) {
 	if ( b.result ) return b;
 	b.turn ++; b.damage = 0; let slip = 0;
 	if ( c === EASE ) {
 		b.tension = Math.max( 0, b.tension + STRAIN[ EASE ] * ( b.mood === WILD ? .7 : 1 ) ); b.slack ++;
-		b.damage = - Math.min( b.max - b.hp, Math.round( b.max * .03 ) );
+		b.damage = - Math.min( b.max - b.hp, Math.round( Math.min( b.max, 300 ) * .03 * b.haul ) );
 		if ( b.slack > 2 && b.tension === 0 && rnd() < .4 ) b.result = 'escaped';
 	} else {
-		b.slack = 0; b.damage = Math.max( 1, Math.round( DMG[ c ] * b.rod.power * HIT[ b.mood ] * ( .85 + rnd() * .3 ) ) );
+		b.slack = 0; b.damage = Math.max( 1, Math.round( DMG[ c ] * b.haul * b.rod.power * ( c === FULL && b.mood === TIRED ? b.rod.finish ?? 1 : 1 ) * HIT[ b.mood ] * ( .85 + rnd() * .3 ) ) );
 		b.tension += b.rod.strain * STRAIN[ c ] * PULLS[ b.mood ] * ( .9 + rnd() * .2 ) * ( .88 + Math.min( 1, b.size / 2.4 ) * .3 );
 		// The risk follows the share of HP taken, so a long fight is not punished twice for its length.
 		slip = 1 - Math.pow( oddsFor( b.size ), Math.min( b.damage, b.hp ) / b.max * SLIP[ b.mood ][ c ] * b.rod.slip );

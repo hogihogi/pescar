@@ -1,15 +1,46 @@
 // What hombre pays and sells. No drawing here, so it can be tested on its own.
-import { SPECIES } from './models.js';
-export const NAMES = { Pholidophorus: 'フォリドフォルス', Leptolepis: 'レプトレピス', Dapedium: 'ダペディウム', Lepidotes: 'レピドテス', Hypsocormus: 'ヒプソコルムス', Aspidorhynchus: 'アスピドリンクス', Holophagus: 'ホロファグス', Hybodus: 'ヒボドゥス', Coccolepis: 'コッコレピス', Ceratodus: 'ケラトドゥス', Homura: 'ホムラウオ', Magmadai: 'マグマダイ', Enryu: 'エンリュウ' };
-// Chance of each bite, in percent, by the kind of water.
-export const WATERS = {
-	sea: { Pholidophorus: 26, Leptolepis: 24, Dapedium: 16, Lepidotes: 10, Aspidorhynchus: 10, Hypsocormus: 7, Holophagus: 5, Hybodus: 2 },
-	clear: { Leptolepis: 32, Coccolepis: 28, Pholidophorus: 14, Lepidotes: 15, Ceratodus: 9, Hybodus: 2 },
-	swamp: { Coccolepis: 38, Ceratodus: 28, Lepidotes: 22, Leptolepis: 12 },
-	lava: { Homura: 58, Magmadai: 32, Enryu: 10 },
-}, ODDS = WATERS.sea;
-export const PLACES = { sea: '海', river: '川', pond: '池', marsh: '湿地', swamp: '沼', lava: '火口' }, bitesIn = k => WATERS[ k === 'sea' || k === 'lava' || k === 'swamp' ? k : 'clear' ];
-const STARS = { Pholidophorus: 1, Leptolepis: 1, Coccolepis: 1, Dapedium: 2, Lepidotes: 3, Aspidorhynchus: 3, Homura: 3, Hypsocormus: 4, Holophagus: 4, Ceratodus: 4, Magmadai: 4, Hybodus: 5, Enryu: 5 }, FIRE = { Homura: 1, Magmadai: 1, Enryu: 1 };
+import { FISH, FISH_BY } from './fishes.js';
+export const NAMES = Object.fromEntries( FISH.map( f => [ f.name, f.jp ] ) );
+const WEIGHT = [ 0, 10, 7, 4, 1.8, .6 ], HOME = { S: 'sea', r: 'river', p: 'pond', m: 'marsh', w: 'swamp', f: 'plunge', L: 'lava' }, table = ( f, sum ) => { const l = FISH.filter( f ), n = l.reduce( ( a, s ) => a + WEIGHT[ s.star ], 0 ); return Object.fromEntries( l.map( s => [ s.name, WEIGHT[ s.star ] / n * sum ] ) ); };
+// Chance of each bite, in percent, by the kind of water: the rarer the fish, the seldomer.
+export const WATERS = Object.fromEntries( Object.entries( HOME ).map( ( [ c, k ] ) => [ k, table( f => f.at.includes( c ), 100 ) ] ) ), ODDS = WATERS.sea; WATERS.lava = { Homura: 58, Magmadai: 32, Enryu: 10 };
+export const PLACES = { sea: '海', river: '川', pond: '池', marsh: '湿地', swamp: '沼', lava: '火口', plunge: '滝つぼ' }, bitesIn = k => WATERS[ k ];
+// Fish found round one kind of island and nowhere else in the sea, in the order of CLIMATES in weather.js: the fauna of one fossil site each. Six bites in ten there are theirs.
+const OWN_SHARE = 62; export const ENDEMIC = [ ...'0123456' ].map( c => table( f => f.at.includes( c ) && ! f.at.includes( 'S' ), OWN_SHARE ) );
+export const homeOf = k => ENDEMIC.findIndex( e => k in e ), placesOf = k => [ ...FISH_BY[ k ].at ].filter( c => HOME[ c ] ).map( c => HOME[ c ] );
+// What mujer sells, ten to a pack. in: the waters where it works. quick: share of the usual wait. big, rare, local: how it shifts size, rare fish and fish of the island.
+const FRESH = [ 'river', 'pond', 'marsh', 'swamp', 'plunge' ];
+export const PACK = 10, BAITS = [
+	{ id: 'worm', name: 'ミミズ', price: 120, in: FRESH, quick: .55, note: '真水の魚がすぐ食いつく' },
+	{ id: 'shrimp', name: '小エビ', price: 150, in: [ 'sea' ], quick: .55, note: '海の魚がすぐ食いつく' },
+	{ id: 'strip', name: '魚の切り身', price: 320, in: [ 'sea', ...FRESH ], big: .8, note: '大きな魚がかかりやすい' },
+	{ id: 'fruit', name: 'ソテツの実だんご', price: 420, in: [ 'sea' ], local: 3, note: 'その島だけの魚を呼ぶ' },
+	{ id: 'squid', name: 'ベレムナイトの身', price: 480, in: [ 'sea', ...FRESH ], rare: 2.2, note: '珍しい魚がかかりやすい' },
+	{ id: 'ember', name: '火の粉虫', price: 900, in: [ 'lava' ], quick: .6, rare: 1.6, note: '火口の魚が好む' },
+];
+export const baitOf = id => BAITS.find( b => b.id === id ) ?? null;
+// Skills. One point for every level gained; need: a skill and the rank it must have first.
+export const BRANCHES = [ '竿さばき', '魚を見る目', '釣り人の知恵' ], SKILLS = [
+	{ id: 'pull', branch: 0, name: '引き寄せ', max: 3, say: r => `引く力 +${ r * 6 }%` },
+	{ id: 'line', branch: 0, name: '糸さばき', max: 3, need: [ 'pull', 1 ], say: r => `糸の張り −${ r * 6 }%` },
+	{ id: 'hook', branch: 0, name: '針合わせ', max: 3, need: [ 'line', 1 ], say: r => `針の外れやすさ −${ r * 8 }%` },
+	{ id: 'finish', branch: 0, name: '一本釣り', max: 1, need: [ 'hook', 2 ], say: () => '疲れた魚を全力で引くとダメージ1.5倍' },
+	{ id: 'quick', branch: 1, name: '早合わせ', max: 3, say: r => `アタリまでの時間 −${ r * 10 }%` },
+	{ id: 'big', branch: 1, name: '大物狙い', max: 3, need: [ 'quick', 1 ], say: r => `大きな魚のかかりやすさ +${ r * 15 }%` },
+	{ id: 'rare', branch: 1, name: '珍魚の勘', max: 3, need: [ 'big', 1 ], say: r => `★4以上の魚のかかりやすさ +${ r * 15 }%` },
+	{ id: 'local', branch: 1, name: '島の友', max: 1, need: [ 'rare', 2 ], say: () => '島だけの魚のかかりやすさ 1.6倍' },
+	{ id: 'care', branch: 2, name: '竿の手入れ', max: 3, say: r => `${ r * 12 }%の確率で竿が傷まない` },
+	{ id: 'thrift', branch: 2, name: '餌じょうず', max: 3, need: [ 'care', 1 ], say: r => `${ r * 15 }%の確率で餌が減らない` },
+	{ id: 'haggle', branch: 2, name: '値切り上手', max: 3, need: [ 'thrift', 1 ], say: r => `竿と餌の値段 −${ r * 5 }%` },
+	{ id: 'eye', branch: 2, name: '目利き', max: 3, need: [ 'haggle', 2 ], say: r => `魚の売値 +${ r * 6 }%` },
+];
+const NONE = () => 0;
+// Chances in percent of every fish at a place. isle: the island's kind or - 1; bait: what is on the hook, if it works here.
+export function chances( place, isle = - 1, bait = null, rank = NONE ) {
+	const own = place === 'sea' ? ENDEMIC[ isle ] ?? {} : {}, W = { ...bitesIn( place ) }; let sum = 0; if ( place === 'sea' && ENDEMIC[ isle ] ) { for ( const k in W ) W[ k ] *= 1 - OWN_SHARE / 100; Object.assign( W, own ); }
+	for ( const k in W ) { if ( rarity( k ) >= 4 ) W[ k ] *= ( bait?.rare ?? 1 ) * ( 1 + .15 * rank( 'rare' ) ); if ( k in own ) W[ k ] *= ( bait?.local ?? 1 ) * ( rank( 'local' ) ? 1.6 : 1 ); sum += W[ k ]; }
+	for ( const k in W ) W[ k ] *= 100 / sum; return W;
+}
 // The first rod never wears out. The ones hombre sells pull harder and are kinder to the line, but last a set number of outings, and he only sells them to anglers of that level.
 // look: polished metal, radiance, fire
 export const RODS = [
@@ -22,13 +53,13 @@ export const RODS = [
 	{ id: 'flame', name: '炎の竿', lv: 10, life: 60, price: 22000, power: 2.4, strain: .50, slip: .27, tint: [ .05, .04, .04 ], look: [ 0, 0, 1 ], note: '火口で釣れる唯一の竿' },
 ];
 export const rodOf = id => RODS.find( r => r.id === id ) ?? RODS[ 0 ];
-const KIND = Object.fromEntries( SPECIES.map( s => [ s.name, s ] ) ), PER_CM = [ 0, 2, 5, 9, 15, 40 ];
-export const sizeRange = k => { const [ lo, hi ] = KIND[ k ].size; return [ lo * .85, hi * 1.15 ]; };
+const PER_CM = [ 0, 2, 5, 9, 15, 40 ];
+export const sizeRange = k => { const [ lo, hi ] = FISH_BY[ k ].size; return [ lo * .85, hi * 1.15 ]; };
 export const drawSize = ( k, u ) => { const [ a, b ] = sizeRange( k ); return a + ( b - a ) * Math.pow( u, 1.6 ); }; // small ones are common
-export const rarity = k => STARS[ k ];
+export const rarity = k => FISH_BY[ k ].star;
 // Where this fish stands among its own kind.
 export function grade( k, cm ) { const [ a, b ] = sizeRange( k ), u = Math.pow( Math.max( 0, Math.min( 1, ( cm / 100 - a ) / ( b - a ) ) ), 1 / 1.6 ); return u < .3 ? { name: '小さめ', k: .8 } : u < .75 ? { name: 'ふつう', k: 1 } : u < .94 ? { name: '大物', k: 1.35 } : { name: '特大', k: 1.9 }; }
-export const priceOf = f => Math.max( 10, Math.round( PER_CM[ rarity( f.k ) ] * f.cm * grade( f.k, f.cm ).k * ( FIRE[ f.k ] ? 1.5 : 1 ) / 10 ) * 10 );
+export const priceOf = f => Math.max( 10, Math.round( PER_CM[ rarity( f.k ) ] * ( Math.min( f.cm, 300 ) + Math.max( 0, f.cm - 300 ) * .25 ) * grade( f.k, f.cm ).k * ( FISH_BY[ f.k ].fire ? 1.5 : 1 ) / 10 ) * 10 );
 export const yen = n => n.toLocaleString( 'ja-JP' ) + '円', stars = k => '★'.repeat( rarity( k ) );
 
 // Fishing level. Every outing teaches something; rare and big fish teach the most.
@@ -38,19 +69,29 @@ export const levelOf = xp => { let l = 1; while ( l < TOP && xp >= need( l ) ) x
 
 const STORE = 'pescar.purse.v1';
 export function openPurse( store ) {
-	const p = { money: 0, xp: 0, rods: {}, rod: 'first', best: {} };
-	try { const s = JSON.parse( store.getItem( STORE ) ); if ( s && typeof s === 'object' ) { if ( Number.isFinite( s.money ) && s.money > 0 ) p.money = Math.floor( s.money ); if ( Number.isFinite( s.xp ) && s.xp > 0 ) p.xp = Math.floor( s.xp ); for ( const r of RODS ) if ( s.rods?.[ r.id ] > 0 && r.price ) p.rods[ r.id ] = Math.min( r.life, Math.floor( s.rods[ r.id ] ) ); if ( p.rods[ s.rod ] ) p.rod = s.rod; for ( const k in NAMES ) if ( s.best?.[ k ] > 0 ) p.best[ k ] = s.best[ k ]; } } catch { /* start afresh */ }
+	const p = { money: 0, xp: 0, rods: {}, rod: 'first', best: {}, count: {}, baits: {}, bait: '', skills: {} };
+	try { const s = JSON.parse( store.getItem( STORE ) ); if ( s && typeof s === 'object' ) { if ( Number.isFinite( s.money ) && s.money > 0 ) p.money = Math.floor( s.money ); if ( Number.isFinite( s.xp ) && s.xp > 0 ) p.xp = Math.floor( s.xp ); for ( const r of RODS ) if ( s.rods?.[ r.id ] > 0 && r.price ) p.rods[ r.id ] = Math.min( r.life, Math.floor( s.rods[ r.id ] ) ); if ( p.rods[ s.rod ] ) p.rod = s.rod; for ( const k in NAMES ) if ( s.best?.[ k ] > 0 ) { p.best[ k ] = s.best[ k ]; p.count[ k ] = Math.max( 1, Math.floor( s.count?.[ k ] ) || 1 ); } for ( const b of BAITS ) if ( s.baits?.[ b.id ] > 0 ) p.baits[ b.id ] = Math.min( 999, Math.floor( s.baits[ b.id ] ) ); if ( p.baits[ s.bait ] ) p.bait = s.bait; for ( const k of SKILLS ) if ( s.skills?.[ k.id ] > 0 ) p.skills[ k.id ] = Math.min( k.max, Math.floor( s.skills[ k.id ] ) ); } } catch { /* start afresh */ }
 	const save = () => { try { store.setItem( STORE, JSON.stringify( p ) ); } catch { /* private mode: keep it for this visit only */ } };
-	return { get money() { return p.money; }, get rod() { return rodOf( p.rod ); }, get left() { return p.rod === 'first' ? Infinity : p.rods[ p.rod ]; },
+	const rank = id => p.skills[ id ] ?? 0, cost = n => Math.round( n * ( 1 - .05 * rank( 'haggle' ) ) / 10 ) * 10, spent = () => { let n = 0; for ( const k in p.skills ) n += p.skills[ k ]; return n; }, left = () => Math.max( 0, levelOf( p.xp ).level - 1 - spent() ), open = k => rank( k.id ) < k.max && ( ! k.need || rank( k.need[ 0 ] ) >= k.need[ 1 ] );
+	return { rank, cost, worth: f => Math.round( priceOf( f ) * ( 1 + .06 * rank( 'eye' ) ) / 10 ) * 10,
+		// Skill points
+		get points() { return left(); }, canTrain: k => open( k ), train( k ) { if ( ! open( k ) || left() < 1 ) return false; p.skills[ k.id ] = rank( k.id ) + 1; save(); return true; }, forget() { p.skills = {}; save(); },
+		// The rod in these hands: what the fight reckons with
+		get grip() { const r = rodOf( p.rod ); return { power: r.power * ( 1 + .06 * rank( 'pull' ) ), strain: r.strain * ( 1 - .06 * rank( 'line' ) ), slip: r.slip * ( 1 - .08 * rank( 'hook' ) ), finish: rank( 'finish' ) ? 1.5 : 1 }; },
+		// Bait
+		get bait() { return baitOf( p.bait ); }, baits: id => p.baits[ id ] ?? 0, hang( id ) { p.bait = p.baits[ id ] > 0 ? id : ''; save(); },
+		buyBait( id ) { const b = baitOf( id ); if ( ! b || p.money < cost( b.price ) ) return false; p.money -= cost( b.price ); p.baits[ id ] = ( p.baits[ id ] ?? 0 ) + PACK; if ( ! p.bait ) p.bait = id; save(); return true; },
+		useBait() { if ( ! p.bait || Math.random() < .15 * rank( 'thrift' ) ) return; if ( -- p.baits[ p.bait ] < 1 ) { delete p.baits[ p.bait ]; p.bait = ''; } save(); },
+		get money() { return p.money; }, get rod() { return rodOf( p.rod ); }, get left() { return p.rod === 'first' ? Infinity : p.rods[ p.rod ]; },
 		leftOf: id => id === 'first' ? Infinity : p.rods[ id ] ?? 0, best: k => p.best[ k ] ?? 0,
-		record( k, cm ) { if ( cm > ( p.best[ k ] ?? 0 ) ) { p.best[ k ] = cm; save(); } },
+		count: k => p.count[ k ] ?? 0, record( k, cm ) { p.count[ k ] = ( p.count[ k ] ?? 0 ) + 1; if ( cm > ( p.best[ k ] ?? 0 ) ) p.best[ k ] = cm; save(); },
 		get xp() { return p.xp; }, get level() { return levelOf( p.xp ).level; }, get progress() { return levelOf( p.xp ); },
 		// Returns the new level if this raised it, otherwise 0.
 		learn( n ) { const a = levelOf( p.xp ).level; p.xp += n; save(); const b = levelOf( p.xp ).level; return b > a ? b : 0; },
 		earn( n ) { p.money += n; save(); },
 		equip( id ) { if ( id === 'first' || p.rods[ id ] > 0 ) { p.rod = id; save(); } },
-		buy( id ) { const r = rodOf( id ); if ( ! r.price || levelOf( p.xp ).level < r.lv || p.money < r.price || p.rods[ id ] >= r.life ) return false; p.money -= r.price; p.rods[ id ] = r.life; p.rod = id; save(); return true; },
+		buy( id ) { const r = rodOf( id ); if ( ! r.price || levelOf( p.xp ).level < r.lv || p.money < cost( r.price ) || p.rods[ id ] >= r.life ) return false; p.money -= cost( r.price ); p.rods[ id ] = r.life; p.rod = id; save(); return true; },
 		// One outing is over: the rod loses a point. Returns the rod if that broke it.
-		wear() { if ( p.rod === 'first' ) return null; const r = rodOf( p.rod ); if ( -- p.rods[ p.rod ] > 0 ) { save(); return null; } delete p.rods[ p.rod ]; p.rod = 'first'; save(); return r; },
+		wear() { if ( p.rod === 'first' || Math.random() < .12 * rank( 'care' ) ) return null; const r = rodOf( p.rod ); if ( -- p.rods[ p.rod ] > 0 ) { save(); return null; } delete p.rods[ p.rod ]; p.rod = 'first'; save(); return r; },
 	};
 }

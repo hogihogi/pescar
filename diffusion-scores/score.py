@@ -145,7 +145,8 @@ def water_and_rocks(folder):
     fine = lambda a, u, v: a[tuple(np.clip(((np.asarray(q) + w.width / 2) / w.width * w.big).astype(int), 0, w.big - 1) for q in (v, u))]
     area = ndimage.maximum_filter(drain(w.h, w.sea)[3], 3) * w.dx ** 2
     beds, banks, width, load, mud, model = [], [], [], [], [], []
-    for course in w.info["rivers"]:
+    # The arms of a delta leave the river instead of gathering water: the laws of a drainage basin do not hold there.
+    for course in (c for k, c in enumerate(w.info["rivers"]) if k not in w.info.get("arms", [])):
         u, v, half = np.array(course).T
         step = np.hypot(np.diff(u, prepend=u[0]), np.diff(v, prepend=v[0]))
         c, carried = (1. if half[0] > 1.5 else 0.), []
@@ -258,7 +259,41 @@ def bedload(w):
     law_u = np.mean([corr(rest(-alpha * at + fast + n), rest(fast)) for n in noise])
     for k, seen, full in (("fining", corr(within(size), within(-at)), law_d), ("rounding", corr(within(wear), within(p)), law_p), ("sorting", corr(rest(size), rest(fast)), law_u)):
         out.append(measure("rivers", SPREAD, k, *text[k], seen, 0, full, 1 / np.sqrt(len(b)), error=1 / np.sqrt(len(b))))
+    if w.info.get("rock"):
+        out.append(lithology(w, b[:, 4].astype(int), at))
     return out
+
+
+def lithology(w, river, at):
+    """Does each stone's kind follow from the ground upstream? The load of every kind is carried down each course here, dM/ds = g - M / reach, from the ground alone."""
+    R, rng = w.info["rock"], np.random.default_rng(5)
+    n, kinds, kind = R["grid"], len(R["kinds"]), w.points("kinds", 1)[:, 0].astype(int)
+    ground = w.raw("ground", np.float32).reshape(n, n, kinds)
+    cell = lambda a: np.clip(((a / w.width + .5) * n).astype(int), 0, n - 1)
+    reach, share = np.array(R["reach"], float), np.zeros((len(kind), kinds))
+    for k, course in enumerate(w.info["rivers"]):
+        mine = river == k
+        if not mine.any():
+            continue
+        u, v, _ = np.array(course).T
+        s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(u), np.diff(v)))])
+        fine = np.arange(0, s[-1], 3.)
+        x, z = np.interp(fine, s, u), np.interp(fine, s, v)
+        nx, nz = -np.gradient(z, 3.), np.gradient(x, 3.)
+        g = sum(p * ground[cell(z + nz * d), cell(x + nx * d)] for d, p in ((0, .4), (-38, .3), (38, .3)))
+        load = np.empty_like(g)
+        m = 55 * g[:8].mean(0)
+        keep = np.exp(-3. / reach)
+        for i in range(len(g)):
+            m = m * keep + g[i] * reach * (1 - keep)
+            load[i] = m
+        load /= load.sum(1, keepdims=True)
+        share[mine] = load[np.clip((at[mine] * len(load)).astype(int), 0, len(load) - 1)]
+    fits = lambda q: float(np.mean(np.log(share[np.arange(len(q)), q] + .004)))
+    shuffled = [fits(rng.permutation(kind)) for _ in range(12)]
+    drawn = [fits((share.cumsum(1) > rng.random((len(kind), 1))).argmax(1)) for _ in range(12)]
+    spread = np.std(np.log(share[np.arange(len(kind)), kind] + .004)) / np.sqrt(len(kind))
+    return measure("rivers", SPREAD, "lithology", "dM/ds = g(s) − M/L", "石の種類が、上流で通ってきた地質から決まる割合になっているか", fits(kind), np.mean(shuffled), np.mean(drawn), np.std(shuffled), error=spread)
 
 
 # ---------- Turing patterns: one breadth, repeated, shows as a hump in the spectrum with little below it
@@ -466,7 +501,29 @@ def pictures(w, fake, worn):
 
 
 # ---------- Results
-def report(world, label, found, seconds, before=None):
+def facts(folder):
+    """What can be counted without a score: the colours of the river stones and the round of the water."""
+    w, lines = World(folder), []
+    if w.info.get("rock"):
+        bed, kind, gray = w.points("stones", 7), w.points("kinds", 1)[:, 0].astype(int), w.info["rock"]["gray"]
+        colour = np.where(kind >= gray, 0, np.array([1, 1, 1, 2, 2, 2, 3, 3, 3, 3])[np.minimum(kind, 9)])
+        lines += ["## 川の石の色", "", "| 川 | 石の数 | 灰〜黒 | 白 | 赤 | 緑 |", "|---|---:|---:|---:|---:|---:|"]
+        rows = [("主流" if k == 0 else f"支流{k}", colour[bed[:, 4] == k]) for k in np.unique(bed[:, 4]).astype(int)] + [("**全体**", colour)]
+        lines += [f"| {name} | {len(c)} | " + " | ".join(f"{q:.0f} %" for q in 100 * np.bincount(c, minlength=4) / len(c)) + " |" for name, c in rows]
+        lines += ["", "川ごとの差は、上流で通ってきた地質の差です。", ""]
+    if w.info.get("weather"):
+        W = w.info["weather"]
+        store = w.raw("store", np.float64).reshape(-1, 4)
+        rain = w.raw("rain", np.float32).reshape(len(store), -1) * 150
+        total, kind = store.sum(1), np.array(W["kind"])
+        lines += ["## 水の循環", "", f"30分間の天気を {W['every']} 秒ごとに調べました。水蒸気、雲、陸の水、海の増減を足した量のずれは、最大で {100 * np.abs(total / total[0] - 1).max():.5f} % です(水は増えも減りもしない)。", "",
+                  "| 場所(周りの海を含む) | 雨か雪の時間 | 最も強い雨(1 = 大雨) |", "|---|---:|---:|"]
+        lines += [f"| {name} | {100 * (rain[:, kind == k] > .1).mean():.0f} % | {rain[:, kind == k].max():.2f} |" for k, name in [*enumerate(W["climates"]), (100, "大陸")] if (kind == k).any()]
+        lines += [""]
+    return lines
+
+
+def report(world, label, found, seconds, before=None, extra=()):
     mean = lambda v: round(float(np.mean(v))) if (v := [x for x in v if x is not None]) else None
     groups = {g: {m: mean([q["score"] for q in found if (q["group"], q["model"]) == (g, m)]) for m in (SPREAD, REACT)} for g in GROUPS}
     total = {m: mean([groups[g][m] for g in GROUPS]) for m in (SPREAD, REACT)}
@@ -488,7 +545,7 @@ def report(world, label, found, seconds, before=None):
     for q in found:
         points = "判別不能" if q["score"] is None else f"{q['score']}" + (f" ± {q['error']}" if q["error"] else "")
         lines.append(f"| {GROUPS[q['group']]} | {q['equation']} | {q['note']} | {q['seen']:.3f} | {q['zero']:.3f} | {q['full']:.3f} | {points} |" + (f" {'―' if (v := old.get((q['group'], q['model'], q['key']))) is None else v} |" if before else ""))
-    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 海岸の岩と川の石は、この採点と同じ方程式(拡散、破砕、Sternberg、円磨、Shields)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "",
+    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 海岸の岩と川の石は、この採点と同じ方程式(拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *extra,
               "## 図", "", "![地形](terrain.png)", "", "左: 規則のない地形(0点)、中央: この世界、右: 浸食と堆積の方程式を解いた地形(100点)", "", "![岩と石](stones.png)", "", "左: この世界の海岸の岩(赤)と川の石(青)、右: 同じ数の岩を、崩れた岩場から拡散させた配置。円の大きさは岩の大きさ(見やすいよう拡大)", "", "![植物](plants.png)", "", "左: 樹木の密度、右: 拡散+風+増殖の方程式の解", "", "![模様](patterns.png)", "", "左: 下草の模様、右: 反応拡散が作る縞(Gray–Scott)", ""]
     (HERE / "SCORES.md").write_text("\n".join(lines))
     return result
@@ -508,7 +565,7 @@ def main():
         found = [q for j in jobs for q in j.result()]
     order = list(GROUPS)
     found.sort(key=lambda q: (order.index(q["group"]), q["model"]))
-    result = report(json.loads((pathlib.Path(folder) / "world.json").read_text()), opt.label, found, time.time() - t, json.loads(pathlib.Path(opt.before).read_text()) if opt.before else None)
+    result = report(json.loads((pathlib.Path(folder) / "world.json").read_text()), opt.label, found, time.time() - t, json.loads(pathlib.Path(opt.before).read_text()) if opt.before else None, facts(folder))
     for q in found:
         print(f"{q['group']:10}{q['model']} {q['key']:12} seen {q['seen']:7.3f}  zero {q['zero']:7.3f}  full {q['full']:7.3f}  score {q['score']} ± {q['error']}")
     print(json.dumps(dict(total=result["total"], groups=result["groups"], seconds=result["seconds"])))

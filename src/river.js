@@ -1,15 +1,23 @@
 // What the rivers carry. A stone loses size and corners with every metre it is dragged: dD/ds = - a D, dP/ds = ( 1 - P ) / l, so great angular rocks lie at the source, rounded stones further on, then gravel, sand and mud (those are drawn by the ground, see GRAIN).
 // Hard chert wears so slowly that some of it reaches the lower course with its corners on. Fast shallow riffles keep the large stones, still pools only what is fine.
-import { rng } from './rng.js';
-import { CC, RIVERS, riverAt, contY, freshAt, swampAt, marshAt, flowAt } from './continent.js';
+import { rng, smooth } from './rng.js';
+import { NK, geology } from './geology.js';
+import { CC, RIVERS, VOLCANOES, brooks, falls, flip, riverAt, contY, freshAt, swampAt, marshAt, flowAt } from './continent.js';
+/** Every stone on the beds of rivers and brooks. The land has to be as it is now (see flip); the rivers' own stones are laid out as if the brooks were not there. */
 export const WEAR = 3.2, ROUND = 2.6; // how many times e the size falls, and how fast the corners go, from source to mouth
 export function bedload() {
 	const R = rng( 81 ), gauss = () => Math.sqrt( - 2 * Math.log( 1 - R() ) ) * Math.cos( 6.2832 * R() ), P = [ 0, 0, 0, 0, 0, 0 ], out = [];
-	const SHARE = [ .16, .12, .12, 0, .19, .08, .12, .14, .07, 0 ]; // of the kinds of stone, in the order of gfx.js; chert (3 red, 9 green) goes by itself
-	RIVERS.forEach( ( V, k ) => { const D0 = Math.min( 1.25, .50 + .075 * V.w1 );
+	const row = ( V, s ) => { let j = 0; while ( j < V.S.length - 2 && V.S[ j + 1 ] < s ) j ++; return V.load.subarray( j * ( NK + 1 ) ); }, pick = ( a, hard, r ) => { const w = i => hard ? i === 3 || i === 9 ? 5 * a[ i ] + .004 : i === 14 ? a[ i ] + .004 : 0 : i === 3 || i === 9 ? 0 : a[ i ]; // what stays angular for so long is chert or hornfels
+		let t = 0, k = 0; for ( let i = 0; i < NK; i ++ ) t += w( i ); for ( r *= t; k < NK - 1 && r >= w( k ); k ++ ) r -= w( k ); return [ k, a[ NK ] ]; };
+	const richness = ( rich, n ) => Math.max( .02, Math.min( .98, .25 + .75 * rich + .62 * ( ( n * .618034 ) % 1 - .62 ) ) );
+	flip(); RIVERS.forEach( ( V, k ) => { if ( V.from !== undefined ) return; /* the arms carry sand */ const D0 = Math.min( 1.25, .50 + .075 * V.w1 );
 		for ( let s = 3; s < V.len - 6; ) { riverAt( k, s, P ); const [ u, v, dx, dz, w, r ] = P, a = s / V.len; s -= Math.log( 1 - R() ) / ( ( .22 + 1.9 * r * r ) * Math.min( 1.9, .75 + .16 * w ) * ( 1 - .45 * a ) );
 			const hard = R() < .08, D = Math.min( .5 * w + .25, D0 * Math.exp( - a * ( hard ? 1.2 : WEAR ) ) * ( .34 + .80 * r ) * Math.exp( .42 * gauss() ) ), round = hard ? .1 : 1 - Math.exp( - a * ROUND ); if ( D < .085 ) continue;
 			const off = ( R() + R() - 1 ) * w * ( a < .35 ? 1.45 : 1.1 ), U = u - dz * off, W = v + dx * off, x = CC[ 0 ] + U, z = CC[ 1 ] + W, h = contY( x, z ); if ( h > .7 || h < - 3.4 || swampAt( x, z ) + marshAt( x, z ) > 40 || h < 0 && ( freshAt( x, z ) < 100 || flowAt( x, z ) < 34 ) ) continue; // ponds and bogs hold mud
-			out.push( { u: U, v: W, s: D, round, hard, kind: hard ? R() < .62 ? 3 : 9 : ( () => { let r = R(), e = 0; while ( e < 9 && r > SHARE[ e ] ) r -= SHARE[ e ++ ]; return e; } )(), k, at: a, riffle: r } ); } } );
-	return { stones: out, R };
+			const [ kind, rich ] = pick( row( V, s ), hard, R() ), veins = richness( rich, out.length ); out.push( { u: U, v: W, s: D, round, hard, kind, veins, k, at: a, riffle: r } ); } } );
+	flip(); const lies = out.filter( q => { const x = CC[ 0 ] + q.u, z = CC[ 1 ] + q.v; return contY( x, z ) > 0 || flowAt( x, z ) >= 34; } ); // where a fall has dug its pool the water no longer drags the river's stones
+	// Brooks: small, broken stones in the bed and along it, larger where it drops. Round the pools lies what fell from the wall, the largest pieces at its foot; the way out stays free.
+	const Q = rng( 82 ), G = new Float64Array( NK + 1 ), small = []; brooks.forEach( B => { for ( let i = 1; i < B.P.length - 1; i ++ ) { const p = B.P[ i ], q = B.P[ i + 1 ], steep = Math.min( 1, p.y - q.y ), dx = q.u - p.u, dz = q.v - p.v, l = Math.hypot( dx, dz ) || 1; for ( let n = 0; n < 2; n ++ ) { if ( Q() > .52 + .4 * steep ) continue; const hard = Q() < .12, s = .07 + ( .26 + .32 * steep ) * Math.pow( Q(), 2.6 ), off = ( Q() + Q() - 1 ) * ( p.w + 1.5 ), t = Q(), u = p.u + dx * t - dz / l * off, v = p.v + dz * t + dx / l * off, [ kind, rich ] = pick( row( B, p.s ), hard, Q() ); if ( Math.abs( off ) < p.w * .5 && s > .22 && steep < .3 ) continue; small.push( { u, v, s, round: .2, hard, kind, veins: richness( rich, small.length ), R: Q } ); } } } );
+	for ( const f of falls ) for ( let n = 0, t = 0; n < 16 + f.r * 4 && t < 900; t ++ ) { const w = Q() * 6.2832, c = Math.cos( w ) * f.a[ 0 ] + Math.sin( w ) * f.a[ 1 ], d = f.r * .72 + ( f.r * .3 + ( c > .5 ? 1 : 5 ) ) * Q(), s = .16 + ( .35 + .75 * smooth( - .4, .8, c ) ) * Math.pow( Q(), 1.7 ) * Math.min( 1.2, f.r / 6.5 ), u = f.u + Math.cos( w ) * d, v = f.v + Math.sin( w ) * d; if ( c < - .62 || c > .93 && d < f.r + 1 || c < 0 && d < f.r * .95 && s > .4 ) continue; if ( small.some( q => Math.hypot( q.u - u, q.v - v ) < .62 * ( q.s + s ) ) ) continue; geology( u, v, VOLCANOES, G ); const [ kind, rich ] = pick( G, false, Q() ); small.push( { u, v, s, round: .1, hard: false, kind, veins: richness( rich, small.length ), R: Q } ); n ++; }
+	return { stones: lies, small, R };
 }

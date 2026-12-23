@@ -75,14 +75,18 @@ export function fishModel( S, hi ) {
 	const fin = ( s0, len, ht, dir, sweep ) => B.grid( fn, fm, ( u, v ) => { const s = s0 + u * len, [ h, , c ] = curve( S.prof, s ), e = ht * pow( 1 - u, .7 ) * ( .35 + .65 * min( 1, ( u + .12 ) * 5 ) ) + ht * .12; return [ .5 - s - v * sweep * ht * ( 1 - u * .3 ), c + dir * ( h * .9 + v * e ), 0 ]; }, finC, ( u, v ) => [ v, u, s0 + u * len, 1 ] );
 	fin( S.dorsal[ 0 ], S.dorsal[ 2 ], S.dorsal[ 1 ], 1, .9 ); if ( S.dorsal2 ) fin( S.dorsal2[ 0 ], S.dorsal2[ 2 ], S.dorsal2[ 1 ], 1, .8 );
 	fin( S.anal[ 0 ], S.anal[ 2 ], S.anal[ 1 ], - 1, .9 );
-	if ( S.spine ) for ( const d of [ S.dorsal, S.dorsal2 ] ) { const h = curve( S.prof, d[ 0 ] )[ 0 ]; B.tube( [ [ .505 - d[ 0 ], h * .8, 0, .008 ], [ .49 - d[ 0 ], h + d[ 1 ] * .5, 0, .005 ], [ .46 - d[ 0 ], h + d[ 1 ] * .85, 0, .001 ] ], 5, [ .75, .7, .58, 0 ], () => [ 0, 0, d[ 0 ], 2.5 ] ); }
+	if ( S.finlets ) for ( let i = 1; i < S.finlets; i ++ ) fin( S.dorsal[ 0 ] + i * .53 / S.finlets, S.dorsal[ 2 ], S.dorsal[ 1 ], 1, .8 );
+	const thorn = ( a, b, r, s ) => B.tube( [ [ ...a, r ], [ ( a[ 0 ] + b[ 0 ] ) / 2, ( a[ 1 ] + b[ 1 ] ) / 2, ( a[ 2 ] + b[ 2 ] ) / 2, r * .7 ], [ ...b, r * .12 ] ], 5, [ .75, .70, .58, 0 ], () => [ 0, 0, s, 2.5 ] );
+	if ( S.saw ) for ( let i = 0; i < 17; i ++ ) for ( const z of [ 1, - 1 ] ) { const s = .012 + i / 16 * S.saw, [ , w, c ] = curve( S.prof, s ); thorn( [ .5 - s, c, z * w * .8 ], [ .493 - s, c, z * ( w + .030 ) ], .0045, s ); }
+	if ( S.horns ) { const [ s, d ] = S.horns, [ h, w, c ] = curve( S.prof, s ); thorn( [ .5 - s, c + d * h * .85, 0 ], [ .38 - s, c + d * ( h + .13 ), 0 ], .016, s ); for ( const z of [ 1, - 1 ] ) thorn( [ .5 - s, c - h * .25, z * w * .85 ], [ .36 - s, c - h * .2, z * ( w + .13 ) ], .014, s ); }
+	if ( S.spine ) for ( const d of [ S.dorsal, S.dorsal2 ] ) { if ( d[ 1 ] < .06 ) continue; const h = curve( S.prof, d[ 0 ] )[ 0 ]; B.tube( [ [ .505 - d[ 0 ], h * .8, 0, .008 ], [ .49 - d[ 0 ], h + d[ 1 ] * .5, 0, .005 ], [ .46 - d[ 0 ], h + d[ 1 ] * .85, 0, .001 ] ], 5, [ .75, .7, .58, 0 ], () => [ 0, 0, d[ 0 ], 2.5 ] ); }
 	{ const [ len, span, fork, kind ] = S.tail, s0 = end - .02, [ h, , c ] = curve( S.prof, end );
 		B.grid( hi && ! small ? 14 : 6, hi && ! small ? 7 : small && ! hi ? 1 : 3, ( u, v ) => { const t = u * 2 - 1, at = abs( t ); let sp = span, L = len * ( 1 - fork * ( 1 - pow( at, .8 ) ) ); if ( kind === 1 ) L = len * sqrt( max( .02, 1 - t * t * .8 ) ); if ( kind === 2 && t < 0 ) { sp *= .5; L *= .6; } return [ .5 - s0 - v * L, c + t * ( h * .95 + ( sp - h ) * pow( v, .8 ) ), 0 ]; }, finC, ( u, v ) => [ v, u, min( 1.15, s0 + v * len ), 1 ] ); }
 	for ( const z of [ 1, - 1 ] ) {
 		const pair = ( s, ln, y, w, sp ) => { const [ h, wd, c ] = curve( S.prof, s ); B.grid( fn, fm, ( u, v ) => { const L = ln * pow( v, .9 ), wid = ln * w * ( .34 + 1.9 * v * Math.exp( - 2.3 * v ) ) * sqrt( max( .01, 1 - pow( v, 3.2 ) ) ) * ( u - .3 ), cam = ln * .05 * sin( u * PI ) * ( 1 - v ); return [ .5 - s - wid - L * .5 - ln * .28 * v * v, c + y * h - L * sp + wid * .15 + cam, z * ( wd * .66 + L * .62 ) ]; }, finC, ( u, v ) => [ v, u, s + v * .04, 1 ] ); };
 		if ( S.pect ) pair( .24, S.pect, - .5, .42, .3 ); if ( S.pelvic ) pair( .53, S.pelvic, - .88, .5, .5 );
 		const es = S.eyeAt ?? .1, [ h, w, c ] = curve( S.prof, es ), e = S.eye;
-		B.ball( .5 - es, c + h * .28, z * w * .86, e, e, e * .55, hi ? ( small ? 5 : 11 ) : small ? 2 : 4, hi ? ( small ? 7 : 18 ) : small ? 3 : 5, ( u, v ) => { const r = hypot( cos( u * PI ), sin( u * PI ) * cos( v * TAU ) ); return r < .55 ? [ .004, .004, .006, 0 ] : r < .82 ? [ .85, .68, .3, .3 ] : [ .2, .2, .18, 0 ]; }, () => [ 0, 0, es, 2 ] );
+		B.ball( .5 - es, c + h * ( S.flat ? .86 : .28 ), z * w * ( S.flat ? .34 : .86 ), e, S.flat ? e * .6 : e, S.flat ? e : e * .55, hi ? ( small ? 5 : 11 ) : small ? 2 : 4, hi ? ( small ? 7 : 18 ) : small ? 3 : 5, ( u, v ) => { const r = hypot( cos( u * PI ), sin( u * PI ) * cos( v * TAU ) ); return r < .55 ? [ .004, .004, .006, 0 ] : r < .82 ? [ .85, .68, .3, .3 ] : [ .2, .2, .18, 0 ]; }, () => [ 0, 0, es, 2 ] );
 	}
 	return B.done();
 }
