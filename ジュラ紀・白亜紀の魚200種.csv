@@ -1,0 +1,201 @@
+﻿No.,名前,学名,特徴,全長の目安,時代,分類,英語の特徴(画像生成用),確認状況,出典番号
+1,リードシクティス,Leedsichthys problematicus,巨大なプランクトン食魚。大きく開く口と多数の鰓耙。細長い胸ビレ。縦に高い尾ビレ,10m超(推定),ジュラ紀中期〜後期,パキコルムス類,"giant filter feeder, huge gaping toothless mouth, long narrow pectoral fins, tall forked tail",名前と分類のみ確認,13
+2,パキコルムス,Pachycormus macropterus,マグロに近い紡錘形の捕食魚。細長い胸ビレ。小さな腹ビレ。深く切れ込んだ尾ビレ,40〜111cm,ジュラ紀前期,パキコルムス類,"tuna-like spindle body, long slender pectoral fins, reduced pelvic fins, deeply forked tail",一部を資料で確認,5、13
+3,サウロストムス,Saurostomus esocinus,大型の捕食魚。大きな口。長い胸ビレ。縦に高い尾ビレ,約2.3m,ジュラ紀前期,パキコルムス類,"large predatory fish, big mouth, long blade-like pectoral fins, tall forked tail",一部を資料で確認,5、13
+4,オームデニア,Ohmdenia multidentata,大型で細長い体。長い顎。長い胸ビレ,約2.5〜3m,ジュラ紀前期,パキコルムス類,"large elongated body, long jaws, long pectoral fins",一部を資料で確認,5、13
+5,アステノコルムス,Asthenocormus titanius,細長い大型のプランクトン食魚。長い胸ビレ。鱗が目立たない滑らかな体,約2.5m,ジュラ紀後期,パキコルムス類,"long slender filter feeder, large mouth, long pectoral fins, smooth body",一部を資料で確認,3、13
+6,ヒプソコルムス,Hypsocormus insignis,短い吻を持つ捕食魚。強い顎。鎌のような胸ビレ。大きな二股の尾ビレ,約1m,ジュラ紀後期,パキコルムス類,"short-snouted fast predator, strong jaws, scythe-like pectoral fins, large forked tail",一部を資料で確認,3、13
+7,オルトコルムス,Orthocormus teyleri,流線形の捕食魚。鎌のような胸ビレ。ほぼ上下対称の二股の尾ビレ,約54cm(体長),ジュラ紀後期,パキコルムス類,"streamlined predator, scythe-like pectoral fins, nearly symmetrical forked tail",一部を資料で確認,3、13
+8,エウティノトゥス,Euthynotus,小型で細身のパキコルムス類。細長い胸ビレ。二股の尾ビレ,数十cm,ジュラ紀前期,パキコルムス類,"small slender fish, narrow pectoral fins, forked tail",名前と分類のみ確認,5
+9,ダペディウム,Dapedium pholidotum,体高の高い円盤形。小さな口。体の後半に沿う長い背ビレと尻ビレ。光沢のある菱形の厚い鱗,約40cm,ジュラ紀前期,ダペディウム類,"deep disc-shaped body, small mouth, long dorsal and anal fins along rear half, shiny rhombic ganoid scales",一部を資料で確認,5
+10,テトラゴノレピス,Tetragonolepis semicincta,体高の高い菱形の体。腹側が強く張り出す。縦に長い脇腹の鱗,約20〜30cm,ジュラ紀前期,ダペディウム類,"deep rhomboid body, strongly bulging belly, tall flank scales",一部を資料で確認,5
+11,レピドテス,Lepidotes,太く頑丈なコイ形。すり潰し用の丸い歯。黒く光る厚い菱形の鱗,最大約2m,ジュラ紀前期〜,レピソステウス類に近縁,"robust carp-like body, small mouth with peg teeth, thick shiny rhombic scales",一部を資料で確認,3、5
+12,ヘテロストロフス,Heterostrophus latus,体高の高い体。口内に多数の小さなすり潰し歯。硬い鱗,数十cm,ジュラ紀後期,ダペディウム類に近縁,"deep body, many small crushing teeth, hard ganoid scales",一部を資料で確認,3
+13,ギロドゥス,Gyrodus circularis,ほぼ円形で平たい体。すり潰し歯。全身を覆う鱗。細い尾柄と深い二股の尾ビレ,最大約1m,ジュラ紀後期,ピクノドン類,"nearly circular flat body, crushing teeth, full scale cover, narrow tail stalk, deeply forked tail",一部を資料で確認,3
+14,ピラニアメソドン,Piranhamesodon pinnatomus,ピラニアに似た体高の高い体。前方に短剣形の歯。下顎に鋸状の歯,約9cm,ジュラ紀後期,ピクノドン類,"piranha-like deep body, dagger-like front teeth, serrated cutting lower teeth",一部を資料で確認,2
+15,アスピドリンクス,Aspidorhynchus acutirostris,細長い体。上顎が長く突き出す。体の後方で向かい合う背ビレと尻ビレ。二股の尾ビレ,約60cm,ジュラ紀後期,アスピドリンクス類,"slender body, long pointed upper jaw, dorsal and anal fins set far back, forked tail",一部を資料で確認,15
+16,カトゥルス,Caturus,サケに似た流線形の捕食魚。細い上顎に鋭い小歯。薄い鱗。二股の尾ビレ,最大約1m,ジュラ紀前期〜後期,アミア類に近縁,"salmon-like predator, slender jaws with small sharp teeth, thin scales, forked tail",一部を資料で確認,3、5
+17,カロプテルス,Callopterus agassizi,細長い捕食魚。鱗は尾の手前の小さなものだけで、体はほぼ裸,最大約1m,ジュラ紀後期,アミア類に近縁,"slender predator, almost scaleless skin, small shiny scales only before the tail",一部を資料で確認,3
+18,イオノスコプス,Ionoscopus,流線形の捕食魚。大きな口。背ビレは体の中央付近,最大約1m,ジュラ紀後期,イオノスコプス類,"streamlined predator, wide mouth, single mid-body dorsal fin",一部を資料で確認,3
+19,リオデスムス,Liodesmus,非常に小型。薄い鱗。わずかに上下非対称の尾ビレ,約9cm(体長),ジュラ紀後期,アミア類に近縁,"tiny fish, thin scales, slightly asymmetrical tail",主な特徴を資料で確認,3
+20,オフィオプシス,Ophiopsis,小型で細身。体の上に沿う背の高い背ビレ。硬い菱形の鱗,約10〜20cm,ジュラ紀後期,オフィオプシス類,"small slender body, tall long dorsal fin, rhombic ganoid scales",一部を資料で確認,3
+21,マクロセミウス,Macrosemius,小型。頭の後ろから尾の近くまで続く長い背ビレ。丸みのある尾ビレ,約10〜20cm,ジュラ紀後期,マクロセミウス類,"small fish, very long dorsal fin from head to tail base, rounded tail",名前と分類のみ確認,18
+22,プチコレピス,Ptycholepis bollensis,細身の体。細長い鱗に走る隆起線。突き出した吻,約20〜30cm,ジュラ紀前期,プチコレピス類,"slender body, narrow ridged scales, projecting snout",名前と分類のみ確認,5
+23,サウロリンクス,Saurorhynchus,ダツに似た細長い体。上下とも長い顎に鋭い歯。背ビレと尻ビレは後方,約50cm〜1m,ジュラ紀前期,サウリクティス類,"needlefish-like long body, very long toothed jaws, dorsal and anal fins far back",一部を資料で確認,5
+24,ストロンギロステウス,Strongylosteus hindenburgi,チョウザメに似た大型魚。下向きの歯のない口。上側が長い尾ビレ。鱗の少ない体,約3.2m,ジュラ紀前期,チョウザメ類に近縁,"large sturgeon-like fish, toothless downturned mouth, shark-like heterocercal tail, mostly naked skin",一部を資料で確認,5
+25,コッコレピス,Coccolepis bucklandi,小型。大きな目。薄く丸い鱗。上側が長い尾ビレ,約10cm,ジュラ紀後期,コッコレピス類,"small fish, large eyes, thin rounded scales, heterocercal tail",名前と分類のみ確認,19
+26,フォリドフォルス,Pholidophorus macrocephalus,ニシンに似た体。大きな頭。硬く光る鱗。二股の尾ビレ,最大約30cm,ジュラ紀後期,原始的な真骨類,"herring-like body, big head, shiny enamelled scales, forked tail",一部を資料で確認,3
+27,プレウロフォリス,Pleuropholis,細身の小魚。脇腹に縦に非常に長い鱗が並ぶ,約10cm,ジュラ紀後期,原始的な真骨類,"small slender fish, single row of very tall flank scales",一部を資料で確認,3
+28,レプトレピス,Leptolepis,ニシンに似た銀色系の小魚。群れを作ったとされる。二股の尾ビレ,約10〜20cm,ジュラ紀前期,原始的な真骨類,"small herring-like schooling fish, forked tail",一部を資料で確認,5、15
+29,タルシス,Tharsis dubius,ニシンに似た細身の体。薄く丸い鱗。二股の尾ビレ,約20cm,ジュラ紀後期,原始的な真骨類,"slim herring-like body, thin round scales, forked tail",名前と分類のみ確認,2
+30,トリソプス,Thrissops,平たい流線形。後方にある小さな背ビレ。長い尻ビレ。深い二股の尾ビレ,約30〜60cm,ジュラ紀後期,イクチオデクテス類,"flattened streamlined body, small dorsal fin far back, long anal fin, deeply forked tail",名前と分類のみ確認,2
+31,アロトリソプス,Allothrissops mesogaster,ニシンに似た平たい体。後方の背ビレ。長い尻ビレ。深い二股の尾ビレ,約20〜30cm,ジュラ紀後期,イクチオデクテス類,"flat herring-like body, dorsal fin far back, long anal fin, deeply forked tail",名前と分類のみ確認,2
+32,レプトレピデス,Leptolepides sprattiformis,群れる小魚。スプラットに似た体。大きな目,約6〜8cm,ジュラ紀後期,真骨類,"tiny sprat-like schooling fish, large eyes, forked tail",名前と分類のみ確認,2
+33,オルトゴニクレイトルス,Orthogonikleithrus hoelli,非常に小型で細身。大きな目。1か所から3000個体以上が産出,約5cm,ジュラ紀後期,真骨類,"very small slender schooling fish, large eyes",名前と分類のみ確認,20
+34,トラキメトポン,Trachymetopon liassicum,大型のシーラカンス。ざらついた頭骨。付け根が肉質のヒレ。3つに分かれた尾ビレ,1.6m超,ジュラ紀前期,シーラカンス類,"large coelacanth, rugged skull, fleshy lobed fins, three-lobed tail",一部を資料で確認,5
+35,ヒボドゥス,Hybodus hauffianus,2つの背ビレの前に太い棘。雄は頭に鉤状の棘。上側が長い尾ビレ,約2m,ジュラ紀前期,ヒボドゥス類(サメ類),"shark with a stout spine before each of two dorsal fins, hooked head spines on males, heterocercal tail",名前と分類のみ確認,5
+36,アステラカントゥス,Asteracanthus ornatissimus,星形の突起で飾られた背ビレの棘。低く平たいすり潰し歯。がっしりした体,約2m,ジュラ紀後期,ヒボドゥス類(サメ類),"stout shark, star-ornamented dorsal fin spines, flat crushing teeth",一部を資料で確認,2
+37,クラッソドゥス,Crassodus reifi,大型のヒボドゥス類。2つの背ビレに棘。太い体,最大約3m(推定),ジュラ紀前期,ヒボドゥス類(サメ類),"large heavy hybodont shark, two dorsal fins with spines",一部を資料で確認,5
+38,パレオカルカリアス,Palaeocarcharias stromeri,テンジクザメに似た底生性の細長い体。平たい頭。後方寄りの2つの背ビレ,約1m,ジュラ紀後期,ネズミザメ類(異説あり),"carpet-shark-like slender bottom dweller, flat head, two dorsal fins set back",一部を資料で確認,2
+39,ノチダノイデス,Notidanoides muensteri,細長い大型のサメ。背ビレは後方に1つ。櫛状の歯,最大約3m,ジュラ紀後期,カグラザメ類に近縁,"long large cow-shark-like body, single dorsal fin far back, comb-like teeth",一部を資料で確認,2
+40,プセウドリナ,Pseudorhina alifera,上から押しつぶした平たい体。翼のように広い胸ビレ。頭の前端にある口,最大約60cm,ジュラ紀後期,カスザメ類,"flattened angelshark body, broad wing-like pectoral fins, mouth at front of head",一部を資料で確認,2
+41,アステロデルムス,Asterodermus platypterus,サカタザメに似た平たい体。小さな棘のある皮膚。太い尾,最大約60cm,ジュラ紀後期,エイ類,"guitarfish-like flat body, thorny skin, thick tail",一部を資料で確認,2
+42,アエロポバティス,Aellopobatis bavarica,サカタザメに似た大型のエイ。非常に長い吻。太い尾,最大約170cm,ジュラ紀後期,エイ類,"large guitarfish-like ray, unusually long pointed snout, thick tail",一部を資料で確認,2
+43,アポリタバティス,Apolithabatis seioma,ハート形の体盤。太い尾に2つの背ビレ,約120cm,ジュラ紀後期,エイ類,"ray with heart-shaped disc, thick tail with two dorsal fins",一部を資料で確認,2
+44,パリディプロスピナクス,Palidiplospinax,小型の細身のサメ。2つの背ビレの前に滑らかな棘,約1m,ジュラ紀前期,原始的なサメ類,"small slender shark, smooth spine before each dorsal fin",一部を資料で確認,5
+45,メトパカントゥス,Metopacanthus,大きな頭。背ビレの前に長い棘。先細りの体。雄は額に長い突起,約1m,ジュラ紀前期,ギンザメ類,"chimaera, large head, long dorsal fin spine, tapering tail, long forehead clasper on males",一部を資料で確認,5
+46,ホルツマデンフロ,Holzmadenfuro,細身の捕食魚。硬く光る鱗。大きな口,数十cm,ジュラ紀前期,オフィオプシス類,"slender predator, shiny ganoid scales, wide mouth",一部を資料で確認,5
+47,シファクティヌス,Xiphactinus audax,ターポンに似た長大な体。ブルドッグのような受け口に牙。強力な二股の尾ビレ,最大約5.5m,白亜紀後期,イクチオデクテス類,"huge tarpon-like body, upturned bulldog jaw with fangs, powerful forked tail",主な特徴を資料で確認,16
+48,イクチオデクテス,Ichthyodectes ctenodon,シファクティヌスを小さく細くした体。上向きの口に細かく揃った歯,約2〜3m,白亜紀後期,イクチオデクテス類,"slimmer smaller Xiphactinus-like fish, upturned mouth, even small teeth",名前と分類のみ確認,4
+49,ギリクス,Gillicus arcuatus,ターポンに似た体。縁飾り状の微小な歯。全身を覆う大きな鱗,約1.8m,白亜紀後期,イクチオデクテス類,"tarpon-like body, tiny fringe teeth, large scales over whole body",主な特徴を資料で確認,7
+50,サウロドン,Saurodon leanus,細長い捕食魚。体の割に大きい頭。下顎の先が槍のように長く突き出す,約2.6m,白亜紀後期,サウロドン類,"long thin predator, large head, spear-like extension of lower jaw",主な特徴を資料で確認,7、9
+51,サウロケファルス,Saurocephalus lanciformis,細長い体。下顎の先に三角形の突起骨。平たい歯が一列に並ぶ,約1.2m,白亜紀後期,サウロドン類,"slender body, triangular bony tip on lower jaw, one row of blade-like teeth",主な特徴を資料で確認,10
+52,クラドキクルス,Cladocyclus gardneri,上向きの口に長い尖った歯。後方に寄った背ビレと尻ビレ。深い二股の尾ビレ。大きな丸い鱗,1m超(体長),白亜紀前期,イクチオデクテス類,"upturned mouth, long pointed teeth, dorsal and anal fins far back, deeply forked tail, large round scales",主な特徴を資料で確認,6
+53,パキリゾドゥス,Pachyrhizodus caninus,頑丈な頭骨。大きく曲がった歯。マグロに似た流線形。二股の尾ビレ,最大約2.4m,白亜紀後期,パキリゾドゥス類,"robust skull, large curved teeth, streamlined body, forked tail",一部を資料で確認,7
+54,エンコドゥス,Enchodus petrosus,口の前方に長く曲がった牙。サケに似た細身の体。大きな目,最大約1.5m,白亜紀後期,ヒメ類,"salmon-like slim body, long curved sabre-like front fangs, large eyes",一部を資料で確認,4、17
+55,キモリクティス,Cimolichthys nepaholica,カワカマスに似た細長い体。長い顎に多数の歯。背と脇腹に硬い鱗板の列,約1.5〜2m,白亜紀後期,ヒメ類,"pike-like long body, long toothy jaws, rows of bony scutes",名前と分類のみ確認,4
+56,ストラトドゥス,Stratodus apicalis,細長い大型魚。長く平たい吻。無数の微小な歯,数m,白亜紀後期,ヒメ類,"very long slender fish, long flat snout, countless tiny teeth",名前と分類のみ確認,4
+57,プロトスフィラエナ,Protosphyraena perniciosa,カジキに似た体。尖った吻。前向きの短剣状の歯。前縁が鋸状の長い胸ビレ,約2〜3m,白亜紀後期,パキコルムス類,"swordfish-like, pointed bony snout, forward-pointing dagger teeth, long pectoral fins with serrated edge",一部を資料で確認,4、13
+58,ボネリクティス,Bonnerichthys gladius,大型のプランクトン食魚。歯のない大きな口。長い胸ビレ,約5m以上,白亜紀後期,パキコルムス類,"giant filter feeder, huge toothless mouth, long pectoral fins",一部を資料で確認,4、13
+59,リンコニクティス,Rhinconichthys taylori,プランクトン食魚。前方に大きく開いて突き出す口,約2m以上,白亜紀後期,パキコルムス類,"filter feeder, extremely wide forward-swinging mouth, long pectoral fins",名前と分類のみ確認,13
+60,ペンタノグミウス,Pentanogmius evolutus,エンゼルフィッシュに似た体高の高い平たい体。櫛状の小歯。帆のような背ビレ,約1.2〜1.8m,白亜紀後期,プレトドゥス類,"narrow deep angelfish-like body, tiny comb-like teeth, tall sail-like dorsal fin",一部を資料で確認,7、8
+61,ウレンケリス,Urenchelys abditus,ウナギに似た細長い体。小さな尾ビレが残る,約50cm,白亜紀後期,ウナギ類,"eel-like body, small distinct tail fin",一部を資料で確認,4
+62,ベロノストムス,Belonostomus,体の約半分を占める長い吻。上下の顎がどちらも長い。滑らかな鱗,約45cm,ジュラ紀後期〜白亜紀後期,アスピドリンクス類,"extremely long beak about half of body length, both jaws long, smooth scales",一部を資料で確認,6
+63,ヴィンクティフェル,Vinctifer comptoni,長く尖った上顎。光る硬い鱗。脇腹に縦に非常に長い鱗が3列,最大約60cm,白亜紀前期,アスピドリンクス類,"long pointed upper jaw, shiny ganoid scales, three rows of very tall flank scales",主な特徴を資料で確認,6
+64,オバイクティス,Obaichthys decoratus,円筒形の細長い体。先細りの長い吻。後方で向かい合う背ビレと尻ビレ。棘のある菱形の鱗,不明,白亜紀前期,ガー類,"gar, long cylindrical body, tapering snout, dorsal and anal fins far back, spiny diamond scales",主な特徴を資料で確認,6
+65,アラリペレピドテス,Araripelepidotes temnurus,丸みのある頭。退化した下顎と歯のない小さな口。光る菱形の鱗,17〜45cm,白亜紀前期,レピソステウス類に近縁,"rounded head, tiny toothless mouth with reduced lower jaw, shiny diamond scales",主な特徴を資料で確認,6
+66,ネオプロスキネテス,Neoproscinetes penalvai,体高の高い平たい体。丸く張り出した額。敷石状のすり潰し歯。深い二股の高い尾ビレ,30cm未満,白亜紀前期,ピクノドン類,"deep flat body, convex forehead, pavement-like crushing teeth, tall deeply forked tail",主な特徴を資料で確認,6
+67,イエマンジャ,Iemanja palma,円盤形。くぼんだ額。突き出した顎。扇形の尾ビレ,約28cm(体長),白亜紀前期,ピクノドン類,"disc-shaped body, concave forehead, protruding jaws, fan-shaped tail",主な特徴を資料で確認,6
+68,カラモプレウルス,Calamopleurus cylindricus,大きな口に円錐形の大きな歯。大きな鱗。二股にならず後縁がほぼ垂直な尾ビレ,最大約140cm,白亜紀前期,アミア類,"bowfin relative, wide mouth, large conical teeth, large scales, unforked straight-edged tail",主な特徴を資料で確認,6
+69,プラシディクティス,Placidichthys bidorsalis,2つの背ビレを持つ小魚。細長い下顎。小さな尻ビレ。上側が長い二股の尾ビレ,最大約13cm(体長),白亜紀前期,オフィオプシス類,"small fish with two dorsal fins, slender jaw, forked tail with longer upper lobe",主な特徴を資料で確認,6
+70,アラリピクティス,Araripichthys castilhoi,体高の高い平たい体。背と腹に高く長いヒレ。腹ビレなし。歯のない口。二股の尾ビレ,最大約23cm,白亜紀前期,真骨類,"deep flat body, tall long dorsal and anal fins, no pelvic fins, toothless mouth, forked tail",主な特徴を資料で確認,6
+71,ブランネリオン,Brannerion,短く頑丈な体。大きな目。背ビレと尻ビレの一部の鰭条が帆のように長く伸びる,不明,白亜紀前期,ソトイワシ類,"short robust body, large eyes, greatly elongated sail-like dorsal and anal rays",主な特徴を資料で確認,6
+72,ラコレピス,Rhacolepis buccalis,円筒形に近い紡錘形。尖った吻。小さなヒレ。尻ビレは尾の近く。小さな鱗,約25cm,白亜紀前期,パキリゾドゥス類,"cylindrical spindle body, pointed snout, small fins, anal fin near tail, small scales",主な特徴を資料で確認,6
+73,ノテロプス,Notelops brama,大型の紡錘形。細く目立つ歯。深い二股の尾ビレ,最大約60cm,白亜紀前期,ノテロプス類,"large spindle body, fine prominent teeth, deeply forked tail",主な特徴を資料で確認,6
+74,タリアス,Tharrhias araripis,短く頑丈な体。歯のない小さな口。短く高い背ビレ。浅い二股の尾ビレ。小さな四角い鱗,不明,白亜紀前期,ネズミギス類,"short robust body, tiny toothless mouth, short tall dorsal fin, slightly forked tail, small square scales",主な特徴を資料で確認,6
+75,マウソニア,Mawsonia gigas,巨大なシーラカンス。粗い隆起のある頭骨。長い鰭条の背ビレと胸ビレ。歯のない下顎,最大約5m,白亜紀前期,シーラカンス類,"giant coelacanth, coarsely ridged skull, long-rayed dorsal and pectoral fins, toothless lower jaw",主な特徴を資料で確認,6
+76,アクセルロディクティス,Axelrodichthys araripensis,ざらついた頭骨。マウソニアより先細りの吻。肉質のヒレ。3つに分かれた尾ビレ,最大約2m,白亜紀前期,シーラカンス類,"coelacanth, rugged skull, tapered snout, fleshy lobed fins, three-lobed tail",一部を資料で確認,6
+77,トリボドゥス,Tribodus limae,細長く平たい体。2つの背ビレの前に大きな棘。すり潰し歯。粗い皮膚。雄は頭に棘,約1m,白亜紀前期,ヒボドゥス類(サメ類),"elongated shark, large ridged spine before each dorsal fin, crushing teeth, rough skin, head spines on males",主な特徴を資料で確認,6
+78,グラディオピクノドゥス,Gladiopycnodus karami,剣のように極端に長い吻。胸ビレの代わりに太い棘。腹側に大きな棘状の鱗板,約5〜10cm,白亜紀後期,ピクノドン類,"tiny armoured fish, extremely long sword-like snout, strong spine instead of pectoral fin, large belly spines",一部を資料で確認,14
+79,ロストロピクノドゥス,Rostropycnodus gayeti,非常に長い吻。胸ビレの代わりに太い棘。三角形に近い体,約5〜10cm,白亜紀後期,ピクノドン類,"tiny fish, very long rostrum, strong pectoral spine instead of fin, triangular body",一部を資料で確認,14
+80,ゲブライエリクティス,Gebrayelichthys uyenoi,体長より体高がはるかに大きい、縦に伸びた帯のような体,約5〜10cm,白亜紀後期,ピクノドン類,"bizarre fish, body much taller than long, vertical ribbon-like shape",名前と分類のみ確認,1
+81,コッコドゥス,Coccodus,幅広く大きな頭。頭の後ろと左右の頬に太い棘。後ろに向かって細くなる体,約10〜20cm,白亜紀後期,ピクノドン類,"large broad head, stout spine behind head and on each cheek, tapering body",名前と分類のみ確認,1
+82,トレワワシア,Trewavasia carinata,角張った体高の高い体。体の前半を覆う装甲状の鱗。棘のある背,約5〜10cm,白亜紀後期,ピクノドン類,"small angular deep body, armoured front half, spiny back",名前と分類のみ確認,1
+83,エウリフォリス,Eurypholis boissieri,ホウライエソに似た大きな頭と長い牙。背中に大きな鱗板が並ぶ,約10〜20cm,白亜紀後期,ヒメ類,"viperfish-like, big head with long fangs, row of large scutes on back",名前と分類のみ確認,1
+84,リンコデルケティス,Rhynchodercetis,針のように細長い体と尖った長い吻。小さなヒレ,約20〜40cm,白亜紀後期,ヒメ類,"needle-thin elongated body, long pointed snout, small fins",名前と分類のみ確認,1
+85,エクソコエトイデス,Exocoetoides minor,トビウオのように広がった大きなヒレ。小さな体,約5〜10cm,白亜紀後期,ヒメ類,small flying-fish-like body with greatly enlarged fins,名前と分類のみ確認,1
+86,ネマトノトゥス,Nematonotus,背ビレの前方の鰭条が糸状に長く伸びる。細身の体,約10cm,白亜紀後期,ヒメ類,"slender fish, one dorsal ray extended into a long filament, forked tail",名前と分類のみ確認,1
+87,クテノトリッサ,Ctenothrissa,体高の高い短い体。大きな背ビレと腹ビレ。大きな鱗,約10〜15cm,白亜紀後期,クテノトリッサ類,"short deep body, big dorsal and pelvic fins, large scales",名前と分類のみ確認,1
+88,アイピクティス,Aipichthys velifer,体高の高い平たい体。帆のように高い背ビレ。長い尻ビレ,約5〜10cm,白亜紀後期,アカマンボウ類に近縁,"small deep flat body, tall sail-like dorsal fin, long anal fin",名前と分類のみ確認,1
+89,マクロポモイデス,Macropomoides orientalis,小型のシーラカンス。付け根が肉質のヒレ。3つに分かれた尾ビレ,約20cm,白亜紀後期,シーラカンス類,"small coelacanth, fleshy lobed fins, three-lobed tail",名前と分類のみ確認,1
+90,ランフォイクティス,Rhamphoichthys taxidiotis,カジキに似た体。長く尖った吻,不明,白亜紀後期,プレトドゥス類,"billfish-like body, long pointed bill",一部を資料で確認,1
+91,ソルビニクティス,Sorbinichthys elusivo,体高の高いニシン形。糸状に長く伸びる背ビレの鰭条,約10〜20cm,白亜紀後期,ニシン類に近縁,"deep herring-like body, long filamentous dorsal rays",名前と分類のみ確認,1
+92,テティミクシネ,Tethymyxine tapirostrum,顎のないウナギ形の体。ヒゲのある口。背ビレと胸ビレなし,約30cm,白亜紀後期,ヌタウナギ類,"jawless eel-like hagfish, barbels round mouth, no paired fins",一部を資料で確認,1
+93,クレトキシリナ,Cretoxyrhina mantelli,流線形の大型のサメ。鋭く滑らかな三角形の歯。三日月形の尾ビレ,最大約8m,白亜紀後期,ネズミザメ類,"huge streamlined mackerel shark, smooth-edged sharp teeth, crescent tail",一部を資料で確認,21
+94,プティコドゥス,Ptychodus,流線形のサメ。隆起のある敷石状のすり潰し歯。長い胸ビレ,最大約10m(推定),白亜紀後期,ネズミザメ類,"streamlined shark, pavement of ridged crushing teeth, long pectoral fins, crescent tail",一部を資料で確認,11
+95,クレトドゥス,Cretodus crassidens,イタチザメに似た太い体。幅広い頭と口。強力な顎,大型(6m超の推定あり),白亜紀後期,ネズミザメ類,"tiger-shark-like stout body, wide head and mouth, powerful jaws",一部を資料で確認,12、22
+96,スクアリコラクス,Squalicorax falcatus,細身のサメ。縁が鋸状の曲がった歯。死骸も食べた,約2〜3m,白亜紀後期,ネズミザメ類,"slender shark, serrated curved teeth, grey-shark-like shape",名前と分類のみ確認,4
+97,スカパノリンクス,Scapanorhynchus raphiodon,ミツクリザメに似た長くへら状に突き出す吻。突き出す顎。長い尾,約2〜3m,白亜紀後期,ミツクリザメ類,"goblin-shark-like, long flat blade snout, protrusible jaws, long low tail",一部を資料で確認,4
+98,キクロバティス,Cyclobatis major,ほぼ円形の体盤。棘のある皮膚。細い尾,約10〜20cm,白亜紀後期,エイ類,"small nearly circular ray, thorny skin, thin tail",名前と分類のみ確認,1
+99,リバノプリスティス,Libanopristis hiram,平たい体。両側に棘が並ぶノコギリ状の細長い吻,約1m以下,白亜紀後期,ノコギリエイ類(スクレロリンクス類),"sawskate, flat body, long narrow snout edged with saw teeth",一部を資料で確認,1
+100,エダフォドン,Edaphodon laqueatus,ゾウギンザメに近い体形。すり潰し用の大きな歯板。先細りの尾,不明,白亜紀後期,ギンザメ類,"chimaera, large crushing tooth plates, big pectoral fins, tapering tail",一部を資料で確認,4
+101,リコプテラ(狼鰭魚),Lycoptera davidi,紡錘形の淡水小魚。後方で向かい合う背ビレと尻ビレ。丸い鱗。円錐形の小さな歯。群れを作ったとされる,約10cm(一般に10〜20cm),白亜紀前期,アロワナ類に近縁,"small spindle-shaped freshwater fish, dorsal fin far back opposite anal fin, round scales, tiny conical teeth, schooling",主な特徴を資料で確認,23、25
+102,ペイピアオステウス(北票鱘),Peipiaosteus,チョウザメに似た紡錘形。平たい腹。ほぼ鱗のない体。上側が長く傾いた尾ビレ,20cm余り(標本),白亜紀前期,チョウザメ類に近縁,"small sturgeon-like body, flat belly, almost scaleless skin, slanted heterocercal tail",主な特徴を資料で確認,23、24
+103,ヤノステウス(燕鱘),Yanosteus longidorsalis,全長の約3分の1に達する非常に長い背ビレ。まっすぐな背の線。ほぼ裸の体,不明,白亜紀前期,チョウザメ類に近縁,"sturgeon relative, extremely long dorsal fin about one third of body length, straight back, naked skin",主な特徴を資料で確認,24
+104,プロトプセフルス(原白鱘),Protopsephurus liui,チョウザメに似た紡錘形。全身に密に並ぶ歯状の小さな鱗。ほぼ上下対称の尾ビレ。長い吻,約65cm(標本),白亜紀前期,ヘラチョウザメ類,"early paddlefish, spindle body, dense tiny tooth-like scales, nearly symmetrical tail, long snout",主な特徴を資料で確認,24
+105,スティコプテルス,Stichopterus woodwardi,ペイピアオステウスに似た体。ほぼ鱗がない。上側が長い尾ビレ,数十cm,白亜紀前期,チョウザメ類に近縁,"sturgeon-like, close to Peipiaosteus, mostly scaleless, heterocercal tail",一部を資料で確認,43
+106,スフェロステウス,Spherosteus,チョウザメに似た小型の体。下向きの口。上側が長い尾ビレ,不明,ジュラ紀後期,チョウザメ類に近縁,"small sturgeon-like fish, underslung mouth, heterocercal tail",名前と分類のみ確認,44
+107,リャオステウス,Liaosteus,チョウザメに似た体。脇腹に小さな骨板。上側が長い尾ビレ,不明,ジュラ紀後期,チョウザメ類に近縁,"sturgeon-like fish, small bony plates on flanks, heterocercal tail",名前と分類のみ確認,44
+108,パラリコプテラ,Paralycoptera,リコプテラに似た淡水小魚。大きな口。後方の背ビレと長い尻ビレ,約10cm,白亜紀前期,アロワナ類に近縁,"small Lycoptera-like freshwater fish, large mouth, dorsal fin far back, long anal fin",名前と分類のみ確認,26
+109,メソクルペア,Mesoclupea,細長く平たい体。上向きの口。後方の小さな背ビレ。長い尻ビレ。二股の尾ビレ,約20〜30cm,白亜紀前期,イクチオデクテス類,"slim flattened body, upturned mouth, small dorsal fin far back, long anal fin, forked tail",名前と分類のみ確認,26
+110,パラクルペア,Paraclupea chetungensis,体高の高いニシン形。背と腹の縁に丈夫な鱗板が並ぶ,約10〜15cm,白亜紀前期,ニシン類に近縁,"deep-bodied herring relative, stout bony scutes along back and belly",一部を資料で確認,26
+111,シユイクティス,Siyuichthys,細身の淡水小魚。小さな口。二股の尾ビレ,約10cm,ジュラ紀後期〜白亜紀前期,原始的な真骨類,"small slender freshwater fish, small mouth, forked tail",名前と分類のみ確認,26
+112,シナミア,Sinamia,アミアに似た円筒形の体。長い背ビレ。光沢のある菱形の鱗。丸みのある尾ビレ,約30cm以上,白亜紀前期,アミア類,"bowfin-like cylindrical body, long dorsal fin, shiny rhombic ganoid scales, rounded tail",名前と分類のみ確認,26
+113,ニッポンアミア,Nipponamia satoi,アミアに似た淡水の捕食魚。大きな口に鋭い歯。日本の北九州で産出,不明,白亜紀前期,アミア類,"bowfin-like freshwater predator, wide mouth with sharp teeth, rounded tail",名前と分類のみ確認,26
+114,チュウションイクティス,Chuhsiungichthys yanagidai,平たい流線形の淡水魚。後方の小さな背ビレ。長い尻ビレ。二股の尾ビレ,約20〜30cm,白亜紀前期,イクチオデクテス類,"flat streamlined freshwater fish, small dorsal fin far back, long anal fin, forked tail",名前と分類のみ確認,26
+115,アオキイクティス,Aokiichthys toriyamai,短い体の淡水小魚。後方寄りの背ビレ。二股の尾ビレ。北九州で多産,約5〜10cm,白亜紀前期,アロワナ類に近縁,"small short-bodied freshwater fish, dorsal fin set back, forked tail",名前と分類のみ確認,26
+116,パラレプトレピス,Paraleptolepis kikuchii,ニシンに似た細身の淡水小魚。二股の尾ビレ。北九州で多産,約5〜10cm,白亜紀前期,分類未確定,"small slim herring-like freshwater fish, forked tail",名前と分類のみ確認,26
+117,ワキノイクティス,Wakinoichthys aokii,細身の淡水小魚。後方の背ビレと尻ビレ。二股の尾ビレ。日本と韓国で産出,約10cm,白亜紀前期,アロワナ類に近縁,"slender small freshwater fish, dorsal and anal fins set back, forked tail",名前と分類のみ確認,26
+118,ユンカンイクティス,Yungkangichthys macrodon,大きな口と目立つ歯を持つ淡水魚。後方の背ビレ,約10〜20cm,白亜紀前期,アロワナ類に近縁,"freshwater fish, big mouth with prominent teeth, dorsal fin set back",名前と分類のみ確認,26
+119,ディプロミストゥス,Diplomystus kokuraensis,体高の高いニシン形。背ビレの前に隆起のある鱗板の列。上向きの口,約5〜10cm,白亜紀前期,ニシン類に近縁,"deep herring-like body, row of ridged scutes before dorsal fin, upturned mouth",一部を資料で確認,26
+120,ラエリイクティス,Laeliichthys ancestralis,細長い淡水魚。後方の背ビレと長い尻ビレ,約10〜15cm,白亜紀前期,アロワナ類,"slender freshwater fish, dorsal fin set back, long anal fin",名前と分類のみ確認,26
+121,アミオプシス,Amiopsis,魚を食べる捕食魚。円筒形の体。大きな口。丸みのある尾ビレ,約20〜40cm,ジュラ紀後期〜白亜紀,アミア類,"fish-eating bowfin relative, cylindrical body, wide mouth, rounded tail",一部を資料で確認,27
+122,ヴィダラミア,Vidalamia,魚を食べる捕食魚。長い顎。長めの背ビレ。丸みのある尾ビレ,約40cm,白亜紀前期,アミア類,"fish-eating bowfin relative, long jaws, longish dorsal fin, rounded tail",一部を資料で確認,27
+123,ノタゴグス,Notagogus pentlandi,2つに分かれた背ビレを持つ小魚。硬い菱形の鱗。水生昆虫などを食べた,約5〜10cm,白亜紀前期,マクロセミウス類,"small fish with two dorsal fins, rhombic ganoid scales, insect eater",一部を資料で確認,27、30
+124,ルビエシクティス,Rubiesichthys gregalis,非常に小さな流線形の魚。体の中央の背ビレ。二股の尾ビレ。口を開けて泳ぎ餌をとる,約5cm,白亜紀前期,サバヒー類,"tiny streamlined milkfish relative, mid-body dorsal fin, forked tail, ram feeder",一部を資料で確認,27
+125,ゴルディクティス,Gordichthys conquensis,小型の真骨類。短い三角形の頭。小さな口。二股の尾ビレ,小型(約3〜5cm),白亜紀前期,ネズミギス類,"tiny fish, short triangular head, small mouth, forked tail",一部を資料で確認,28
+126,レピドホヤス,Lepidhoyas,旧レピドテスの仲間。頑丈な体。厚い菱形の鱗。小さな口で甲殻類を食べた,約20〜30cm,白亜紀前期,レピドテス類,"robust Lepidotes-like fish, thick shiny rhombic scales, small mouth, shrimp eater",一部を資料で確認,27、29
+127,ステナマラ,Stenamara,体高の高い円盤形。すり潰し歯。底の硬い餌を食べた。長い背ビレと尻ビレ,約5〜10cm,白亜紀前期,ピクノドン類,"deep disc-shaped body, crushing teeth, long dorsal and anal fins, bottom feeder",一部を資料で確認,27
+128,トゥルボメソドン,Turbomesodon,円盤形の平たい体。すり潰し歯。底の硬い餌を食べた。長い背ビレと尻ビレ,約10cm,ジュラ紀後期〜白亜紀前期,ピクノドン類,"disc-shaped flat body, crushing teeth, long dorsal and anal fins, bottom feeder",一部を資料で確認,27
+129,エタリオノプシス,Aethalionopsis robustus,サバヒーに似た頑丈な流線形。歯のない小さな口。二股の尾ビレ,約20〜30cm,白亜紀前期,ネズミギス類,"robust milkfish-like body, small toothless mouth, forked tail",名前と分類のみ確認,30
+130,アルミガトゥス,Armigatus,小型のニシン形。背と腹に鱗板の列。二股の尾ビレ,約5cm,白亜紀前期〜後期,ニシン類に近縁,"small herring-like fish, scutes along back and belly, forked tail",名前と分類のみ確認,30
+131,ブラウッキピクノドゥス,Brauccipycnodus pillae,円盤形の平たい体。すり潰し歯。長い背ビレと尻ビレ,約10cm,白亜紀前期,ピクノドン類,"disc-shaped pycnodont, crushing teeth, long dorsal and anal fins",名前と分類のみ確認,30
+132,カヴィニクティス,Cavinichthys pachylepis,紡錘形の体。厚い鱗(種小名の意味)。二股の尾ビレ,約10〜20cm,白亜紀前期,パキリゾドゥス類,"spindle-shaped body, thick scales, forked tail",名前と分類のみ確認,30
+133,クルパヴス,Clupavus,ごく小さなイワシ形。大きな目。二股の尾ビレ,約5cm,白亜紀前期〜後期,骨鰾類に近縁,"tiny sardine-like fish, large eyes, forked tail",名前と分類のみ確認,30
+134,グレゴリオピクノドゥス,Gregoriopycnodus bassanii,体高の高い平たい体。突き出した口にすり潰し歯。長い背ビレと尻ビレ,約10〜20cm,白亜紀前期,ピクノドン類,"deep flat pycnodont, protruding mouth, crushing teeth, long dorsal and anal fins",名前と分類のみ確認,30
+135,イタロアルブラ,Italoalbula pietrarojae,細身の流線形。前に突き出した吻。下寄りの小さな口。二股の尾ビレ,約10〜20cm,白亜紀前期,ソトイワシ類,"slim bonefish-like body, projecting snout, low small mouth, forked tail",名前と分類のみ確認,30
+136,イタロエロプス,Italoelops foreyi,細身の流線形。大きな口。体の中央の背ビレ。深い二股の尾ビレ,約10〜20cm,白亜紀前期,カライワシ類,"slim ladyfish-like body, wide mouth, mid-body dorsal fin, deeply forked tail",名前と分類のみ確認,30
+137,イタロフィオプシス,Italophiopsis derasmoi,細身の捕食魚。硬い菱形の鱗。大きな背ビレ,約10〜20cm,白亜紀前期,イオノスコプス類,"slender predator, rhombic ganoid scales, large dorsal fin",名前と分類のみ確認,30
+138,プロプテルス,Propterus,2つに分かれた背ビレ。前のヒレの先が長く伸びる。小さな口。硬い鱗,約10cm,ジュラ紀後期〜白亜紀前期,マクロセミウス類,"small fish with divided dorsal fin, elongated front rays, small mouth, ganoid scales",名前と分類のみ確認,30、48
+139,ディクソナノグミウス,Dixonanogmius dalmatius,体高のある流線形。微小な歯。大きな二股の尾ビレ,不明,白亜紀後期,プレトドゥス類,"deep streamlined plethodid, minute teeth, large forked tail",名前と分類のみ確認,49
+140,フォルキニス,Phorcynis,底にすむ小型のサメ。平たい頭。後方寄りの2つの背ビレ。長く低い尾,約50cm,ジュラ紀後期,テンジクザメ類,"small bottom-dwelling carpet shark, flat head, two dorsal fins set back, long low tail",名前と分類のみ確認,30
+141,ハレク,Halec,魚形の捕食魚。下顎に際立って長い1本の牙。胸ビレの先頭に強い鰭条,不明,白亜紀後期,ヒメ類,"predatory fish, one strikingly long pointed tooth in lower jaw, strong first pectoral ray",主な特徴を資料で確認,31
+142,プラティコルムス,Platycormus germanus,高さ約4.6cmのずんぐりした体高の高い体。尻ビレに強い棘,約9.8cm,白亜紀後期,キンメダイ類に近縁,"stubby deep body, strong spines in anal fin",主な特徴を資料で確認,31
+143,オモソマ,Omosoma monasterii,楕円形の体。背ビレと尻ビレに棘。深く切れ込んだ尾ビレ。微小な歯。丸く小さな鱗,約8cm,白亜紀後期,ギンメダイ類,"oval body, spiny dorsal and anal fins, deeply forked tail, minute teeth, small round scales",主な特徴を資料で確認,31
+144,テレフォリス,Telepholis acrocephalus,平たい頭。長い胸ビレ。突起のある骨板で覆われた装甲状の皮膚,不明,白亜紀後期,ヒメ類,"flattened head, armour of knobbed plates over skin, large pectoral fins",主な特徴を資料で確認,31
+145,イスキロケファルス,Ischyrocephalus gracilis,細身の捕食魚。前端に強く曲がった歯。体の両側にハート形の骨板が1列,最大約44cm,白亜紀後期,ヒメ類,"slender predator, strong curved front tooth, one row of heart-shaped scutes on each side",主な特徴を資料で確認,31
+146,パレオリクス,Palaeolycus dreginensis,下顎の先に曲がった牙。首の後ろに約6枚の骨板。深い二股の尾ビレ,不明,白亜紀後期,ヒメ類,"curved fang at tip of lower jaw, about six neck scutes, deeply forked tail",主な特徴を資料で確認,31
+147,イスティエウス,Istieus,細長い体。非常に長い背ビレ。微小な歯。側線に矢じり形の大きな鱗。大きな尾ビレ,50cm超,白亜紀後期,ソトイワシ類に近縁,"long body, very long dorsal fin, tiny teeth, large arrowhead-shaped lateral line scales, big tail lobes",主な特徴を資料で確認,31、32
+148,サルディニウス,Sardinius robustus,細身の体。密に並ぶ小さな歯。短い背ビレ,約33.5cm,白亜紀後期,ハダカイワシ類に近縁,"slender body, dense small teeth, short dorsal fin",主な特徴を資料で確認,31
+149,サルディニオイデス,Sardinioides monasterii,ハダカイワシに似た捕食魚。群れを作ったとされる。発光器の痕跡が報告されている,約15〜25cm,白亜紀後期,ハダカイワシ類に近縁,"lanternfish-like predator, large eyes, traces of light organs, schooling",主な特徴を資料で確認,32
+150,カリトソムス,Charitosomus formosus,底にすむ非常に細長い小魚。小さなヒレ。丸みのある尾ビレの先,約11cm(頭と尾を除く),白亜紀後期,ネズミギス類,"very slender bottom-dwelling small fish, small fins, rounded tail lobes",主な特徴を資料で確認,31、32
+151,トリソプテロイデス,Thrissopteroides intermedius,細身の体。下顎の先に2本の強い歯。後方の小さな背ビレ。長く細い胸ビレ,約20cm,白亜紀後期,カライワシ類に近縁,"slender body, two strong teeth at lower jaw tip, small dorsal fin far back, long narrow pectoral fins",主な特徴を資料で確認,31
+152,タキネクテス,Tachynectes,左右に平たい体。大きな丸い鱗。側線の鱗はやや小さい,不明,白亜紀後期,分類未確定,"laterally compressed body, large round scales, smaller lateral line scales",主な特徴を資料で確認,31
+153,エキドノケファルス,Echidnocephalus troscheli,ウナギに近い細長い体。細かな筋のある鱗。先細りの尾。底の生物を食べた,約30cm,白亜紀後期,ソコギス類,"eel-like halosaur, finely ridged scales, tapering whip-like tail, bottom feeder",一部を資料で確認,31、32
+154,レプトトラケルス,Leptotrachelus armatus,非常に細い体と首。矢じり形の骨板が後方ほど大きくなる,31cm超,白亜紀後期,ヒメ類,"extremely thin body and neck, arrowhead-shaped scutes growing larger toward tail",主な特徴を資料で確認,31
+155,ペラルゴリンクス,Pelargorhynchus dercetiformis,約60本の鰭条を持つ長い背ビレ。ハート形の大きな骨板。長い吻,不明,白亜紀後期,ヒメ類,"long dorsal fin with about 60 rays, large heart-shaped scutes, long snout",一部を資料で確認,31
+156,カスザメ属の一種,Squatina baumbergensis,幅広く平たい頭。頭の前端の口。尖った三角形の歯。大きな胸ビレ。粗い皮膚,47cm以上(部分標本),白亜紀後期,カスザメ類,"angelshark, broad flat head, mouth at front, pointed triangular teeth, large pectoral fins, rough skin",主な特徴を資料で確認,31
+157,イクチオトリンガ,Ichthyotringa furcata,非常に細身の小魚。顎が極端に長いくちばし状。ダツのように突進して捕食,小型,白亜紀後期,ヒメ類,"small very slender fish, enormously long beak-like jaws, needlefish-like hunter",主な特徴を資料で確認,32
+158,ホプロプテリクス,Hoplopteryx antiquus,体高のある体。硬い棘のあるヒレ。籠状の口で動物プランクトンを食べたとされる,約20〜30cm,白亜紀後期,ヒウチダイ類,"deep-bodied roughy-like fish, stiff fin spines, large eyes, basket-like plankton-feeding mouth",一部を資料で確認,32、49
+159,アキドリンクス,Acidorhynchus brevirostris,鱗のない細長い体。尖った吻。後方の背ビレと尻ビレ,頭骨は最大約10cm,ジュラ紀前期,サウリクティス類,"long scaleless body, pointed snout, dorsal and anal fins far back",一部を資料で確認,35
+160,サウロプシス,Sauropsis,流線形の捕食魚。前が三角形で後ろが長く低い尻ビレ。硬い菱形の鱗,約30〜40cm,ジュラ紀,パキコルムス類,"streamlined predator, anal fin triangular in front with long low rear part, rhombic ganoid scales",主な特徴を資料で確認,35
+161,ドルセティクティス,Dorsetichthys,ニシンに似た小魚。硬く光る鱗。二股の尾ビレ,約13cm,ジュラ紀前期,原始的な真骨類,"small herring-like fish, shiny enamelled scales, forked tail",一部を資料で確認,33
+162,テペキシクティス,Tepexichthys aranguthyorum,左右に平たい円盤形。すり潰し歯。長い背ビレと尻ビレ,約10cm,白亜紀前期,ピクノドン類,"laterally compressed disc-shaped pycnodont, crushing teeth, long dorsal and anal fins",一部を資料で確認,34
+163,テオイクティス,Teoichthys kallistos,細身の体。帆のような大きな背ビレ。硬い菱形の鱗,約20cm,白亜紀前期,オフィオプシス類,"slender body, large sail-like dorsal fin, rhombic ganoid scales",名前と分類のみ確認,34
+164,ウナミクティス,Unamichthys espinosai,細長い平たい体。上向きの口。後方の背ビレ。深い二股の尾ビレ,不明,白亜紀前期,イクチオデクテス類,"long flat body, upturned mouth, dorsal fin far back, deeply forked tail",名前と分類のみ確認,47
+165,ネオノタゴグス,Neonotagogus,小型。2つの背ビレ。硬い鱗。小さな口,約5cm,白亜紀前期,マクロセミウス類,"tiny fish with two dorsal fins, ganoid scales, small mouth",名前と分類のみ確認,48
+166,ヒスティオノトゥス,Histionotus,背中が盛り上がった小魚。帆のように高い背ビレ。硬い鱗,約10cm,ジュラ紀後期,マクロセミウス類,"small hump-backed fish, high sail-like dorsal fin, ganoid scales",名前と分類のみ確認,48
+167,デルケティス,Dercetis,ウナギに近い極端に細長い体。尖った長い顎。脇腹に骨板の列,約30〜50cm,白亜紀後期,ヒメ類,"extremely elongated body, long pointed jaws, rows of flank scutes",名前と分類のみ確認,46
+168,クセニリオン,Xenyllion,ごく小さな体高のあるニシン形。背と腹に鱗板,約5cm,白亜紀,ソルビニクティス類に近縁,"tiny deep herring-like fish, scutes along back and belly",名前と分類のみ確認,46
+169,ネオケラトドゥス属の一種,Neoceratodus africanus,細長い歯板に5〜7本の隆起。太い体。肉質のヒレ。尖った葉状の尾,約70cm(推定),白亜紀後期,肺魚類,"stout lungfish, ridged tooth plates, paddle-like fleshy fins, pointed leaf-shaped tail",一部を資料で確認,36
+170,バウィティウス,Bawitius,巨大なポリプテルス類。四角い硬い鱗に網目状の隆起。円錐形の歯。小さく分かれた背ビレ,約2.5m(推定),白亜紀後期,ポリプテルス類,"giant bichir, squarish ganoid scales with netlike ridges, conical teeth, row of finlets on back",一部を資料で確認,36、37
+171,アドリアナイクティス,Adrianaichthys pankowskii,大型で頑丈な体。小さなすり潰し歯。前に2つの突起がある厚い鱗,約2.5m(推定),白亜紀後期,レピソステウス類に近縁,"huge robust Lepidotes-like fish, small crushing teeth, thick ganoid scales",一部を資料で確認,36、37
+172,オニイクティス,Oniichthys falipoui,小型のガー。歯のある長い顎。滑らかな硬い鱗。後方の背ビレと尻ビレ,約40cm(推定),白亜紀後期,ガー類,"small gar, toothed long jaws, smooth ganoid scales, dorsal and anal fins far back",一部を資料で確認,36
+173,アイダカル,Aidachar pankowskii,深く頑丈な下顎に大きな尖った歯。細長い体。後方の背ビレ,約1m(推定),白亜紀後期,イクチオデクテス類,"deep robust lower jaw with large pointed teeth, long body, dorsal fin far back",一部を資料で確認,36
+174,パレオノトプテルス,Palaeonotopterus greenwoodi,硬い餌を砕く楕円形の歯板。ナイフ形の平たい体。長い尻ビレ,約85cm(推定),白亜紀後期,ナギナタナマズ類,"knifefish-like flat body, oval crushing tooth plates, very long anal fin",一部を資料で確認,36
+175,コンカヴォテクトゥム,Concavotectum moroccensis,歯のない漏斗状の口。長い鰓耙。水中の小さな餌をこし取る,約1.5m(推定),白亜紀後期,プレトドゥス類,"large filter feeder, toothless funnel-like jaws, long gill rakers",主な特徴を資料で確認,36
+176,エルフディクティス,Erfoudichthys rosae,小さな口に縁の歯がない。先頭の鰭条が非常に長い胸ビレ。網目模様の大きな鱗,約45cm(推定),白亜紀後期,分類未確定,"small toothless-edged mouth, very long first pectoral ray, large reticulated scales, deep oval gill cover",主な特徴を資料で確認,36
+177,オンコプリスティス,Onchopristis numida,ノコギリ状の長い吻。返しのある大きな棘。平たい体,約3m以上(推定に幅),白亜紀後期,スクレロリンクス類(エイ類),"giant sawskate, long saw-like snout with barbed teeth, flat body",名前と分類のみ確認,37
+178,セレノイクティス,Serenoichthys kemkemensis,ごく小さく短い体のポリプテルス類。小さく分かれた背ビレ。硬い鱗,約5cm,白亜紀後期,ポリプテルス類,"tiny short-bodied bichir, dorsal finlets, ganoid scales",名前と分類のみ確認,37
+179,アルガノドゥス,Arganodus tiguidiensis,直角三角形の歯板に約6本の放射状の隆起。太い体。葉状の尾,不明,白亜紀後期,肺魚類,"lungfish, right-angled tooth plates with about six radiating ridges, stout body, leaf-shaped tail",一部を資料で確認,36
+180,カイカイ,Kaykay lafken,魚を食べる流線形の捕食魚。長い胸ビレ。二股の尾ビレ。アルゼンチンで産出,不明,ジュラ紀後期,パキコルムス類,"streamlined fish-eating predator, long pectoral fins, forked tail",一部を資料で確認,38
+181,コンドルレピス,Condorlepis groeberi,淡水魚。薄く丸い鱗。大きな口。上側が長い尾ビレ,約20〜30cm,ジュラ紀後期,コッコレピス類,"freshwater fish, thin round scales, wide mouth, heterocercal tail",名前と分類のみ確認,39
+182,ルイシエラ,Luisiella inexcutata,細身の淡水小魚。二股の尾ビレ。アルゼンチンで産出,約5〜10cm,ジュラ紀後期,原始的な真骨類,"small slim freshwater fish, forked tail",名前と分類のみ確認,50
+183,スクタトゥスピノスス,Scutatuspinosus itapagipensis,ニシンに似た小魚。背と腹の両方に装甲の鱗板,約5〜10cm,白亜紀前期,ニシン類に近縁,"double-armoured herring-like fish, scutes along back and belly",一部を資料で確認,40
+184,エリミクティス,Ellimmichthys longicostatus,体高の高いニシン形。背と腹に鱗板の列。二股の尾ビレ,約10〜15cm,白亜紀前期,ニシン類に近縁,"deep-bodied herring-like fish, scutes along back and belly, forked tail",名前と分類のみ確認,40、41
+185,パルナイバイア,Parnaibaia,シーラカンス類。肉質のヒレ。隆起のある頭骨。3つに分かれた尾ビレ,数十cm,ジュラ紀後期〜白亜紀前期,シーラカンス類,"coelacanth, fleshy lobed fins, ridged skull, three-lobed tail",名前と分類のみ確認,42
+186,サンタニクティス,Santanichthys diasii,大きな頭の小魚。背ビレは腹ビレより後ろ。小さな尻ビレ。上下対称の尾ビレ。丸い鱗,約4.5cm,白亜紀前期,骨鰾類,"tiny fish, large head, dorsal fin behind pelvics, small anal fin near tail, round scales",主な特徴を資料で確認,6
+187,ベウルレニクティス,Beurlenichthys ouricuriensis,短く丸い吻の小魚。間隔のあいた前歯,約6cm,白亜紀前期,真骨類,"small fish, short blunt snout, spaced front teeth",主な特徴を資料で確認,6
+188,サンタナサルモ,Santanasalmo elegans,細身の小魚。突き出した吻。歯のない口。側線以外に鱗なし。深い二股の尾ビレ,約7cm,白亜紀前期,真骨類,"slender small fish, prominent snout, toothless jaws, scaleless except lateral line, deeply forked tail",主な特徴を資料で確認,6
+189,ダスティルベ,Dastilbe crandalli,尖った大きな頭。歯のない小さな口。短く高い三角形の背ビレ。大きな胸ビレ。長い尾ビレ,約21cm,白亜紀前期,サバヒー類,"pointed large head, small toothless mouth, short tall triangular dorsal fin, large pectoral fins, long tail",主な特徴を資料で確認,6
+190,サンタナクルペア,Santanaclupea silvasantosi,尖った細長い頭。小さく尖った歯。胸ビレの後ろから尻ビレまで続く腹の鱗板,約10cm,白亜紀前期,ニシン類,"small herring, pointed long head, small pointed teeth, continuous belly scutes",主な特徴を資料で確認,6
+191,パラエロプス,Paraelops cearensis,紡錘形。やや上向きの口に細かな歯。大きな目。大きな尻ビレ。丸い鱗,大型(数値不明),白亜紀前期,カライワシ類,"large spindle-shaped body, slightly upturned mouth, large eyes, large anal fin, round scales",主な特徴を資料で確認,6
+192,オシュニア,Oshunia brevis,頑丈な体。大きく裂けた口。高い三角形の背ビレ。大きな胸ビレ。後方の尻ビレ,中型(数値不明),白亜紀前期,イオノスコプス類,"robust body, large gape, tall triangular dorsal fin, large pectoral fins, anal fin set back",主な特徴を資料で確認,6
+193,クラトアミア,Cratoamia gondwanica,非常に長い1つの背ビレ。細長い顎。頭は体の約4分の1,約70cm,白亜紀前期,アミア類,"bowfin relative, single very long dorsal fin, long slender jaw, head one quarter of body",主な特徴を資料で確認,6
+194,デンティレピソステウス,Dentilepisosteus laevis,円筒形の細長い体。歯のある長い吻。滑らかで硬い鱗の後縁に小さな突起,不明,白亜紀前期,ガー類,"gar, long cylindrical body, long toothed snout, smooth ganoid scales with denticles on rear edge",主な特徴を資料で確認,6
+195,イアンサン,Iansan beurleni,平たい体。尖った長い吻。体と一体になった胸ビレ。非常に小さな歯,小型(数値不明),白亜紀前期,エイ類(サカタザメ形),"small guitarfish, flat body, pointed long snout, pectoral fins fused to body, tiny teeth",主な特徴を資料で確認,6
+196,スタールラヤ,Stahlraja sertanensis,平たい体。先端まで軟骨が通る尖った吻。鼻の横に角状の突起,不明,白亜紀前期,エイ類(サカタザメ形),"guitarfish, flat body, pointed snout, horn-like processes beside nostrils",主な特徴を資料で確認,6
+197,ブリクティス,Bullichthys santanensis,短い頭骨。耳の部分の膨らみ。隆起のある鰓蓋,約16cm,白亜紀前期,ソトイワシ類,"bonefish relative, short skull, swollen ear region, ridged gill cover edge",主な特徴を資料で確認,6
+198,ベレムノバティス,Belemnobatis sismondae,サカタザメに似た丸みのある平たい体。短い吻。太い尾に2つの背ビレ,約50cm,ジュラ紀後期,エイ類,"rounded guitarfish-like ray, short snout, thick tail with two dorsal fins",名前と分類のみ確認,45
+199,キメロバティス,Kimmerobatis etchesi,菱形に近い平たい体。短く尖った吻。太い尾。英国で産出,約50cm,ジュラ紀後期,エイ類,"flat rhomboid ray, short pointed snout, thick tail",名前と分類のみ確認,45
+200,スパトバティス,Spathobatis bugesiacus,サカタザメに似た大型のエイ。長く尖った吻。太く長い尾,最大約1.5〜2m,ジュラ紀後期,エイ類,"large guitarfish-like ray, long pointed snout, long thick tail",名前と分類のみ確認,45
