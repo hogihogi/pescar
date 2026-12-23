@@ -86,9 +86,6 @@ def water_table(h, wet, rain, dx):
     return y, np.where(fixed & ~wet, np.maximum(inflow, 0), 0), soak
 
 
-GORGE = [(-263., -243.), (-262.5, -236.), (-261., -230.), (-258.5, -224.), (-255.5, -217.), (-252., -209.)]  # the head of the main river: ground water comes out between two beds high in the wall. Set by hand: the slope above is too short to gather a brook.
-
-
 def even(p, step):
     """The same line with its points at equal distances."""
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -136,11 +133,19 @@ def meander(brooks, z, fine):
         b["path"] = even(b["path"], 1.9)[0]
 
 
-def network(z, water, hot, flow, rec, fine, least=.014, sea_brooks=4):
+def network(z, water, hot, flow, rec, fine, upper, order, least=.010, sea_brooks=4):
     """Channels are where enough spring water has gathered; their upper ends are the springs."""
     n = z.shape[0]
     sea = (z < 0) & ~water
-    on = ((flow > least) & ~water & ~sea & ~hot).ravel()
+    # Above the head of a river even little water makes a brook: that is what the river rises from.
+    place = np.stack([(np.arange(n) + .5) * fine - n * fine / 2] * 2)
+    head = np.zeros((n, n), bool)
+    for _, (u, v) in upper:
+        head |= np.hypot(place[0][None, :] - u, place[1][:, None] - v) < 13
+    theirs = (head & water).ravel()
+    for o in order[::-1].tolist():
+        theirs[o] |= theirs[rec[o]]
+    on = ((flow > np.where(theirs.reshape(n, n), least * .3, least)) & ~water & ~sea & ~hot).ravel()
     at = lambda o: np.array([(o % n + .5) * fine - n * fine / 2, (o // n + .5) * fine - n * fine / 2])
     fed = np.zeros(n * n, bool)
     cells = np.flatnonzero(on)
@@ -159,6 +164,18 @@ def network(z, water, hot, flow, rec, fine, least=.014, sea_brooks=4):
     size = lambda end: max(flow.ravel()[w[-2]] for w in trees[end])
     ends = [e for e in trees if water.ravel()[e]] + sorted((e for e in trees if sea.ravel()[e]), key=lambda e: -size(e))[:sea_brooks]
     brooks, pools, used, apart = [], [], {}, []
+    for p, end in upper:  # the rivers above the tide come first; what else runs down joins them
+        cell = lambda q: int((q[1] + n * fine / 2) / fine) * n + int((q[0] + n * fine / 2) / fine)
+        p = np.array(p + [end])
+        round_ = [cell(q) for q in p]
+        near = {o + d for o in round_ for d in (-n - 1, -n, -n + 1, -1, 0, 1, n - 1, n, n + 1)}
+        q = max(flow.ravel()[o] for o in near)
+        ends2 = p[0].copy(), p[-1].copy()
+        p = ndimage.gaussian_filter1d(p, 1.6, axis=0, mode="nearest")
+        p[0], p[-1] = ends2
+        brooks.append(dict(path=even(p, 2.4)[0], w=float(np.clip(.6 + 1.1 * np.sqrt(q), .9, 2.4)), to="river", pool=-1, into=None))
+        used.update((o, len(brooks) - 1) for o in near)
+        apart.append(np.array(end))
     for end in sorted(ends, key=lambda e: -size(e)):
         if any(np.hypot(*(at(end) - q)) < 26 for q in apart):
             continue
@@ -177,10 +194,9 @@ def network(z, water, hot, flow, rec, fine, least=.014, sea_brooks=4):
             m = max(3, int(s[-1] / 2.4))
             p = np.stack([np.interp(np.linspace(0, s[-1], m + 1), s, p[:, k]) for k in (0, 1)], 1)
             q = flow.ravel()[own[-2]]
-            brooks.append(dict(path=p, w=min(1.5, .55 + .9 * np.sqrt(q)), to="brook" if cut is not None else "sea" if sea.ravel()[end] else "river", pool=-1, into=None if cut is None else used[way[cut]]))
+            brooks.append(dict(path=p, w=min(2.4, .5 + 1.1 * np.sqrt(q)), to="brook" if cut is not None else "sea" if sea.ravel()[end] else "river", pool=-1, into=None if cut is None else used[way[cut]]))
             used.update((o, len(brooks) - 1) for o in own)
     meander(brooks, z, fine)
-    brooks.append(dict(path=np.array(GORGE), w=1.5, to="river", pool=-1))
     # A pool where the last steps of a brook drop far enough.
     height = lambda p: ndimage.map_coordinates(z, [[(p[1] + n * fine / 2) / fine - .5], [(p[0] + n * fine / 2) / fine - .5]], order=1)[0]
     for b in brooks:
@@ -205,6 +221,7 @@ def main():
     ask.add_argument("--world", required=True)
     ask.add_argument("--write")
     ask.add_argument("--map")
+    ask.add_argument("--upper", help="upper.json of landscape.py: the rivers above the reach of the tide")
     opt = ask.parse_args()
     info, grid = load(opt.world)
     width, full = info["width"], grid("H", np.float32)
@@ -237,7 +254,8 @@ def main():
         if to[o] != o:
             flow[to[o]] += flow[o]
     flow = flow.reshape(n, n)
-    brooks, pools = network(z, open_water, hot, flow, rec.ravel(), fine)
+    upper = [(b["path"], info["rivers"][b["river"]][0][:2]) for b in json.loads(pathlib.Path(opt.upper).read_text())] if opt.upper else []
+    brooks, pools = network(z, open_water, hot, flow, rec.ravel(), fine, upper, order)
     print(f"{len(brooks)} springs, {sum(b['to'] == 'brook' for b in brooks)} of them in brooks that join another, {sum(b['to'] == 'sea' for b in brooks)} brooks run straight into the sea, {len(pools)} waterfalls with a pool, {sum(np.hypot(*np.diff(b['path'], axis=0).T).sum() for b in brooks):.0f} m of brook")
     for f in pools:
         print(f"  waterfall at ({f['u']:.0f}, {f['v']:.0f}), pool {2 * f['r']:.0f} m wide")

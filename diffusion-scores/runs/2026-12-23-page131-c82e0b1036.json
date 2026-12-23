@@ -1,0 +1,470 @@
+{
+	"label": "page131",
+	"date": "2026-12-23",
+	"sources": "c82e0b1036",
+	"seconds": 18.8,
+	"total": {
+		"A": 50,
+		"B": 40
+	},
+	"groups": {
+		"land": {
+			"A": 31,
+			"B": null
+		},
+		"mountains": {
+			"A": 48,
+			"B": null
+		},
+		"rocks": {
+			"A": 79,
+			"B": null
+		},
+		"rivers": {
+			"A": 52,
+			"B": null
+		},
+		"plants": {
+			"A": 43,
+			"B": 21
+		},
+		"animals": {
+			"A": 50,
+			"B": 59
+		}
+	},
+	"measures": [
+		{
+			"group": "land",
+			"model": "A",
+			"key": "balance",
+			"equation": "0 = U − K·A^½·S + D∇²h",
+			"note": "隆起・水の削り・土の拡散が釣り合っているか",
+			"seen": -0.0022161907854986855,
+			"zero": -0.13945698532694592,
+			"full": 0.28934298754992543,
+			"score": 32,
+			"error": null
+		},
+		{
+			"group": "land",
+			"model": "A",
+			"key": "concave",
+			"equation": "∂h/∂t = U − K·A^m·S^n",
+			"note": "集水面積が増えるほど勾配がゆるむか",
+			"seen": 0.1414365869258229,
+			"zero": 0.07145737629661698,
+			"full": 0.5,
+			"score": 16,
+			"error": null
+		},
+		{
+			"group": "land",
+			"model": "A",
+			"key": "creep",
+			"equation": "∂h/∂t = D∇²h",
+			"note": "細かい凹凸が拡散でならされているか",
+			"seen": 0.26123472846387186,
+			"zero": 0.2392795386329859,
+			"full": 0.6200959138977974,
+			"score": 6,
+			"error": null
+		},
+		{
+			"group": "land",
+			"model": "A",
+			"key": "hollows",
+			"equation": "∂h/∂t = −∇·q(堆積)",
+			"note": "水の抜けないくぼ地が土砂で埋まっているか",
+			"seen": -0.060691421254801536,
+			"zero": -0.19577464788732393,
+			"full": -0.0,
+			"score": 69,
+			"error": null
+		},
+		{
+			"group": "mountains",
+			"model": "A",
+			"key": "balance",
+			"equation": "0 = U − K·A^½·S + D∇²h",
+			"note": "隆起・水の削り・土の拡散が釣り合っているか",
+			"seen": -0.13073568976115713,
+			"zero": -0.12258308702553745,
+			"full": 0.31709983899271565,
+			"score": 0,
+			"error": null
+		},
+		{
+			"group": "mountains",
+			"model": "A",
+			"key": "concave",
+			"equation": "∂h/∂t = U − K·A^m·S^n",
+			"note": "集水面積が増えるほど勾配がゆるむか",
+			"seen": 0.4428616736509904,
+			"zero": 0.09653878360826372,
+			"full": 0.5,
+			"score": 86,
+			"error": null
+		},
+		{
+			"group": "mountains",
+			"model": "A",
+			"key": "creep",
+			"equation": "∂h/∂t = D∇²h",
+			"note": "細かい凹凸が拡散でならされているか",
+			"seen": 0.3376044706669169,
+			"zero": 0.2398158327525979,
+			"full": 0.7070896929975014,
+			"score": 21,
+			"error": null
+		},
+		{
+			"group": "mountains",
+			"model": "A",
+			"key": "hollows",
+			"equation": "∂h/∂t = −∇·q(堆積)",
+			"note": "水の抜けないくぼ地が土砂で埋まっているか",
+			"seen": -0.026656057290630596,
+			"zero": -0.1702141767787282,
+			"full": -0.0,
+			"score": 84,
+			"error": null
+		},
+		{
+			"group": "rocks",
+			"model": "A",
+			"key": "source",
+			"equation": "0 = D∇²c − λc + S(崖)",
+			"note": "崖から拡散した濃度の高い所に岩があるか",
+			"seen": 0.7280475181598063,
+			"zero": 0.5,
+			"full": 0.81753340625,
+			"score": 72,
+			"error": 3
+		},
+		{
+			"group": "rocks",
+			"model": "A",
+			"key": "cluster",
+			"equation": "∂n/∂t = D∇²n + Σ Sᵢδ(x−xᵢ)",
+			"note": "少数の岩場に集中しているか(90 m四方の上位8区画が占める岩の体積)",
+			"seen": 0.7208133610437357,
+			"zero": 0.4345352883878383,
+			"full": 0.9356283694676933,
+			"score": 57,
+			"error": 6
+		},
+		{
+			"group": "rocks",
+			"model": "A",
+			"key": "sorting",
+			"equation": "dd/dx = −αd",
+			"note": "巨岩から離れるほど小さくなるか",
+			"seen": 0.488639224018353,
+			"zero": -0.02660780366762346,
+			"full": 0.164985391191673,
+			"score": 100,
+			"error": 15
+		},
+		{
+			"group": "rocks",
+			"model": "A",
+			"key": "pieces",
+			"equation": "N(>d) ∝ d⁻²(破砕)",
+			"note": "巨岩は少なく小岩が多い、砕けた石の大きさの分布か",
+			"seen": -0.24213955765066175,
+			"zero": -0.9155799638318002,
+			"full": -0.030461189193557243,
+			"score": 76,
+			"error": 1
+		},
+		{
+			"group": "rocks",
+			"model": "A",
+			"key": "entropy",
+			"equation": "dS/dt = D(d)∫|∇n|²/n ≥ 0",
+			"note": "小さい破片ほど広く散り、エントロピーが大きいか",
+			"seen": 0.32997213072324527,
+			"zero": -0.05015284147353494,
+			"full": 0.3633631254068925,
+			"score": 92,
+			"error": 10
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "bed",
+			"equation": "dz/ds = −(U/K)·A^−½",
+			"note": "川底の高さが、削りと隆起の釣り合う縦断形に合うか",
+			"seen": 0.21182248549662724,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 21,
+			"error": 15
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "valley",
+			"equation": "dz/ds = −(U/K)·A^−½",
+			"note": "両岸の土地も同じ形で下流へ低くなるか",
+			"seen": 0.18532660961089864,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 19,
+			"error": 12
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "width",
+			"equation": "dQ/ds = 流入, w ∝ Q^½",
+			"note": "集まる水の量に見合った川幅か",
+			"seen": 0.03371691182300931,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 3,
+			"error": null
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "mud",
+			"equation": "u·∂c/∂s = −λc + 供給",
+			"note": "濁りが流れで運ばれ、池で沈むか",
+			"seen": 0.8966905192782977,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 90,
+			"error": null
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "fining",
+			"equation": "dD/ds = −αD(Sternberg)",
+			"note": "川の石が下流へ行くほど小さくなるか",
+			"seen": 0.7024749335571832,
+			"zero": 0.0,
+			"full": 0.8742247309882468,
+			"score": 80,
+			"error": 3
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "rounding",
+			"equation": "dP/ds = (1−P)/λ",
+			"note": "角張った岩が下流へ行くほど丸くなるか",
+			"seen": 0.7778550298601438,
+			"zero": 0.0,
+			"full": 0.9337320214123326,
+			"score": 83,
+			"error": 3
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "sorting",
+			"equation": "τ = ρu² ≥ θ(ρₛ−ρ)gD(Shields)",
+			"note": "流れの速い瀬に大きな石、遅い淵に細かい石があるか",
+			"seen": 0.3348685232685773,
+			"zero": 0.0,
+			"full": 0.7257090010536154,
+			"score": 46,
+			"error": 4
+		},
+		{
+			"group": "rivers",
+			"model": "A",
+			"key": "lithology",
+			"equation": "dM/ds = g(s) − M/L",
+			"note": "石の種類が、上流で通ってきた地質から決まる割合になっているか",
+			"seen": -1.9271416958108696,
+			"zero": -2.789727053273453,
+			"full": -1.5946885203199441,
+			"score": 72,
+			"error": 3
+		},
+		{
+			"group": "plants",
+			"model": "A",
+			"key": "moisture",
+			"equation": "0 = D∇²m − λm + S(水面)",
+			"note": "湿り気が川や池から拡散した形か",
+			"seen": 0.36273653085563135,
+			"zero": 0.13671685937221173,
+			"full": 1.0,
+			"score": 26,
+			"error": null
+		},
+		{
+			"group": "plants",
+			"model": "A",
+			"key": "spread",
+			"equation": "∂ρ/∂t = D∇²ρ − w·∇ρ + rρ(K−ρ)",
+			"note": "濃い所から薄い所へ広がり、風に運ばれた分布か",
+			"seen": 0.5177911715221819,
+			"zero": 0.5,
+			"full": 0.622552333125,
+			"score": 15,
+			"error": 2
+		},
+		{
+			"group": "plants",
+			"model": "A",
+			"key": "entropy",
+			"equation": "dF/dt ≤ 0, F = Σρ ln(ρ/ρ*)",
+			"note": "エントロピーが増えきった平衡の分布ρ*に近いか(隔たり、符号は逆)",
+			"seen": -0.23219536489847756,
+			"zero": -1.59798225475486,
+			"full": -0.02623952801044288,
+			"score": 87,
+			"error": null
+		},
+		{
+			"group": "plants",
+			"model": "A",
+			"key": "wind",
+			"equation": "∂ρ/∂t = D∇²ρ − w·∇ρ + …",
+			"note": "種が風下へ流れた跡(風向きに長い群落)があるか",
+			"seen": -0.2056127892589617,
+			"zero": -0.044572065289678275,
+			"full": 0.0689517679030976,
+			"score": null,
+			"error": null
+		},
+		{
+			"group": "plants",
+			"model": "B",
+			"key": "undergrowth",
+			"equation": "∂u/∂t = Dᵤ∇²u + f(u,v), ∂v/∂t = Dᵥ∇²v + g(u,v)",
+			"note": "下草の模様に決まった幅のくり返しがあるか(最も強い幅 約144 m)",
+			"seen": -0.07744164893494139,
+			"zero": -0.2226027469502324,
+			"full": 0.9972432099175277,
+			"score": 12,
+			"error": null
+		},
+		{
+			"group": "plants",
+			"model": "B",
+			"key": "woods",
+			"equation": "∂u/∂t = Dᵤ∇²u + f(u,v), ∂v/∂t = Dᵥ∇²v + g(u,v)",
+			"note": "林の濃淡に決まった幅のくり返しがあるか(最も強い幅 約144 m)",
+			"seen": 0.1027382703428903,
+			"zero": -0.2226027469502324,
+			"full": 0.9972432099175277,
+			"score": 27,
+			"error": null
+		},
+		{
+			"group": "plants",
+			"model": "B",
+			"key": "rivals",
+			"equation": "∂nᵢ/∂t = D∇²nᵢ + nᵢ(1 − nᵢ − cΣnⱼ)",
+			"note": "樹種どうしが競争で棲み分けているか(隣の木が同じ種である割合)",
+			"seen": 0.6083146905294556,
+			"zero": 0.30648769574944074,
+			"full": 0.9972035794183445,
+			"score": 44,
+			"error": null
+		},
+		{
+			"group": "plants",
+			"model": "B",
+			"key": "shifting",
+			"equation": "∂ρ/∂t ≠ 0",
+			"note": "分布が時間とともに移り変わるか(植物の位置は起動時に決まり、動かない)",
+			"seen": 0.0,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 0,
+			"error": null
+		},
+		{
+			"group": "animals",
+			"model": "A",
+			"key": "wander",
+			"equation": "∂p/∂t = D∇²p, ⟨r²⟩ = 4Dt",
+			"note": "群れの広がり方が拡散か(移動距離の2乗が時間の0.77乗で伸びる。拡散なら1乗)",
+			"seen": 0.7746632683006257,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 77,
+			"error": 5
+		},
+		{
+			"group": "animals",
+			"model": "A",
+			"key": "entropy",
+			"equation": "dS/dt = D∫|∇p|²/p ≥ 0",
+			"note": "群れの散らばり(エントロピー)が時間とともに増えるか",
+			"seen": 0.23554566802620192,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 24,
+			"error": 12
+		},
+		{
+			"group": "animals",
+			"model": "A",
+			"key": "forage",
+			"equation": "0 = D∇²F − λF + 草",
+			"note": "草食恐竜が、餌の濃い所から広がった分布にいるか",
+			"seen": 0.6867826652326946,
+			"zero": 0.5,
+			"full": 0.579708696875,
+			"score": null,
+			"error": null
+		},
+		{
+			"group": "animals",
+			"model": "B",
+			"key": "hunters",
+			"equation": "∂P/∂t = D∇²P − χ∇·(P∇N) + …",
+			"note": "肉食恐竜が獲物の分布を追っているか",
+			"seen": 0.7923487025948104,
+			"zero": 0.5,
+			"full": 0.856896215625,
+			"score": 82,
+			"error": 18
+		},
+		{
+			"group": "animals",
+			"model": "B",
+			"key": "spacing",
+			"equation": "チューリング斑点の間隔",
+			"note": "群れどうしが一定の間隔で散らばっているか",
+			"seen": 1.0879513366249112,
+			"zero": 1.5110445089531748,
+			"full": 1.9898132417535352,
+			"score": null,
+			"error": null
+		},
+		{
+			"group": "animals",
+			"model": "B",
+			"key": "shifting",
+			"equation": "∂ρ/∂t ≠ 0",
+			"note": "分布が時間とともに移り変わるか(1時間で40 m以上移った個体の割合)",
+			"seen": 0.9629629629629629,
+			"zero": 0.0,
+			"full": 1.0,
+			"score": 96,
+			"error": null
+		},
+		{
+			"group": "animals",
+			"model": "B",
+			"key": "skin",
+			"equation": "∂u/∂t = Dᵤ∇²u + f(u,v), …",
+			"note": "魚の体に縞や斑点のくり返しがあるか(14種の平均)",
+			"seen": -0.9636639991466575,
+			"zero": -0.2226027469502324,
+			"full": 0.9972432099175277,
+			"score": 0,
+			"error": 0
+		}
+	]
+}

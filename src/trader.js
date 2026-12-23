@@ -4,6 +4,8 @@ import { createPerson } from './person.js';
 import { NAMES, RODS, grade, rarity, stars, yen } from './shop.js';
 const $ = i => document.getElementById( i ), el = ( t, c, s ) => { const e = document.createElement( t ); if ( c ) e.className = c; if ( s ) e.textContent = s; return e; };
 const HOLA = [ '¡Hola! いい魚は釣れたか？', 'よう、来たな。獲物を見せてくれ。', '今日の海は機嫌がいい。釣れてるか？' ];
+const ASIDE = [ 'おっと、もう朝か。ここの夜は短いな。', 'お前さん、指は五本か。竿を握るにはちょうどいい数だ。', 'すまん、遠くの声を聞いていた。で、魚は？' ];
+const RELIC = { ring: 'その環、どこで釣った？ ……いや、いい。持っていてくれ。昔なじみの道具に、よく似ていただけだ。', disc: 'さっきの空、その円盤だな。匂いでわかる。昔は天気も、もう少し聞き分けがよかったもんだ。', stone: '浮き石か。降りるときは膝を曲げろよ。最初はみんな、そこで痛い目を見るんだ。', wedge: 'その楔、冷たいだろう。売れとは言わんよ。値段のつけ方を、もう忘れちまった。' };
 export function createTrader( { add, cam, hut, fishing, purse } ) {
 	const priceOf = f => purse.worth( f ), cost = r => purse.cost( r.price );
 	const who = createPerson( { add, cam, at: hut, m: hombre( hut.lift ) } ); let open = false, hi = 0;
@@ -17,7 +19,7 @@ export function createTrader( { add, cam, hut, fishing, purse } ) {
 	const sell = f => { const p = priceOf( f ), q = grade( f.k, f.cm ).name; if ( ! fishing.take( f ) ) return; purse.earn( p ); say( `${ NAMES[ f.k ] }、${ f.cm.toFixed( 1 ) }cmか。レア度は${ stars( f.k ) }、${ { 小さめ: '大きさは小さめだな', ふつう: '大きさはふつうだ', 大物: 'こいつは大物だ', 特大: 'こんな特大は見たことがない' }[ q ] }。${ yen( p ) }払おう！` ); list(); };
 	const all = () => { const bag = [ ...fishing.bag() ]; if ( ! bag.length ) return; const top = bag.reduce( ( a, f ) => priceOf( f ) > priceOf( a ) ? f : a ), sum = bag.reduce( ( a, f ) => a + priceOf( f ), 0 ); for ( const f of bag ) fishing.take( f ); purse.earn( sum ); say( `${ bag.length }匹で${ yen( sum ) }だ。一番の獲物は${ stars( top.k ) }の${ NAMES[ top.k ] }、${ top.cm.toFixed( 1 ) }cmだな！` ); list(); };
 	const buy = r => { const have = purse.leftOf( r.id ); if ( purse.level < r.lv ) say( `${ r.name }はLv.${ r.lv }になってからだ。いまはLv.${ purse.level }だな。釣りを続けて腕を上げてこい。` ); else if ( have >= r.life ) say( `${ r.name }なら、もう新品を持ってるじゃないか。` ); else if ( purse.money < cost( r ) ) say( `あと${ yen( cost( r ) - purse.money ) }足りないな。魚を持ってきてくれ。` ); else if ( purse.buy( r.id ) ) say( r.look[ 2 ] ? `ついに炎の竿だ！ これがあれば大陸の火口で釣れる。${ r.life }回は持つぞ。` : `まいど！ ${ r.name }だ。${ r.life }回は持つぞ。` ); list(); };
-	const talk = o => { open = o; $( 'shop' ).hidden = ! o; if ( o ) { say( fishing.bag().length ? HOLA[ hi ++ % HOLA.length ] : purse.money >= RODS[ 1 ].price ? '竿を見ていくか？ いいのがそろってるぞ。' : '¡Hola! 魚を釣ったら持ってこい。レア度と大きさを見て、金を払うぞ。' ); list(); } };
+	const talk = o => { open = o; $( 'shop' ).hidden = ! o; if ( o ) { const r = purse.tellRelic(); say( r ? RELIC[ r ] : fishing.bag().length ? ++ hi % 8 ? HOLA[ ( hi - 1 ) % HOLA.length ] : ASIDE[ ( hi / 8 - 1 ) % ASIDE.length ] : purse.money >= RODS[ 1 ].price ? '竿を見ていくか？ いいのがそろってるぞ。' : '¡Hola! 魚を釣ったら持ってこい。レア度と大きさを見て、金を払うぞ。' ); list(); } };
 	$( 'gall' ).onclick = all; $( 'bye' ).onclick = () => talk( false );
 	const key = code => {
 		if ( ! open ) { if ( code === 'KeyT' && who.near && ! fishing.active ) { talk( true ); return true; } return false; }

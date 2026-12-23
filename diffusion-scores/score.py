@@ -146,8 +146,10 @@ def water_and_rocks(folder):
     area = ndimage.maximum_filter(drain(w.h, w.sea)[3], 3) * w.dx ** 2
     beds, banks, width, load, mud, model = [], [], [], [], [], []
     # The arms of a delta leave the river instead of gathering water: the laws of a drainage basin do not hold there.
-    for course in (c for k, c in enumerate(w.info["rivers"]) if k not in w.info.get("arms", [])):
-        u, v, half = np.array(course).T
+    # A river begins at its spring: the brook above its head belongs to it.
+    whole = w.info.get("whole") or [[[*p, 0] for p in c] for c in w.info["rivers"]]
+    for course in (c for k, c in enumerate(whole) if k not in w.info.get("arms", [])):
+        u, v, half, upper = np.array(course).T
         step = np.hypot(np.diff(u, prepend=u[0]), np.diff(v, prepend=v[0]))
         c, carried = (1. if half[0] > 1.5 else 0.), []
         for j in range(len(u)):  # dc/ds = (supply - c) / 160 m; in a pond the mud settles within some 12 m
@@ -155,7 +157,7 @@ def water_and_rocks(folder):
             pond = any(np.hypot((u[j] - a) * .86, v[j] - b) < r for a, b, r in w.info["ponds"])
             c = c * np.exp(-step[j] / 12) if pond else supply + (c - supply) * np.exp(-step[j] / 160)
             carried.append(c)
-        ok = (np.maximum(abs(u), abs(v)) < w.width / 2 - 30) & (fine(fresh, u, v) > 120)
+        ok = (np.maximum(abs(u), abs(v)) < w.width / 2 - 30) & ((fine(fresh, u, v) > 120) | (upper > 0))
         a = area[w.cell(u, v)]
         fall = np.cumsum((step / np.sqrt(a))[::-1])[::-1]  # height above the mouth from  dz/ds = -(U/K) A^-1/2
         turn = np.arange(12) * np.pi / 6
@@ -545,7 +547,7 @@ def report(world, label, found, seconds, before=None, extra=()):
     for q in found:
         points = "判別不能" if q["score"] is None else f"{q['score']}" + (f" ± {q['error']}" if q["error"] else "")
         lines.append(f"| {GROUPS[q['group']]} | {q['equation']} | {q['note']} | {q['seen']:.3f} | {q['zero']:.3f} | {q['full']:.3f} | {points} |" + (f" {'―' if (v := old.get((q['group'], q['model'], q['key']))) is None else v} |" if before else ""))
-    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 海岸の岩と川の石は、この採点と同じ方程式(拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *extra,
+    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 陸と山の起伏、川すじ、植物、海岸の岩、川の石は、この採点と同じ方程式(隆起と浸食、移流のあるFisher–KPP、反応拡散、競争、拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *extra,
               "## 図", "", "![地形](terrain.png)", "", "左: 規則のない地形(0点)、中央: この世界、右: 浸食と堆積の方程式を解いた地形(100点)", "", "![岩と石](stones.png)", "", "左: この世界の海岸の岩(赤)と川の石(青)、右: 同じ数の岩を、崩れた岩場から拡散させた配置。円の大きさは岩の大きさ(見やすいよう拡大)", "", "![植物](plants.png)", "", "左: 樹木の密度、右: 拡散+風+増殖の方程式の解", "", "![模様](patterns.png)", "", "左: 下草の模様、右: 反応拡散が作る縞(Gray–Scott)", ""]
     (HERE / "SCORES.md").write_text("\n".join(lines))
     return result

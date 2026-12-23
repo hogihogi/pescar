@@ -1,5 +1,7 @@
 // What hombre pays and sells. No drawing here, so it can be tested on its own.
 import { FISH, FISH_BY } from './fishes.js';
+import { letterOf } from './letters.js';
+import { relicOf } from './relics.js';
 export const NAMES = Object.fromEntries( FISH.map( f => [ f.name, f.jp ] ) );
 const WEIGHT = [ 0, 10, 7, 4, 1.8, .6 ], HOME = { S: 'sea', r: 'river', p: 'pond', m: 'marsh', w: 'swamp', f: 'plunge', L: 'lava' }, table = ( f, sum ) => { const l = FISH.filter( f ), n = l.reduce( ( a, s ) => a + WEIGHT[ s.star ], 0 ); return Object.fromEntries( l.map( s => [ s.name, WEIGHT[ s.star ] / n * sum ] ) ); };
 // Chance of each bite, in percent, by the kind of water: the rarer the fish, the seldomer.
@@ -69,8 +71,8 @@ export const levelOf = xp => { let l = 1; while ( l < TOP && xp >= need( l ) ) x
 
 const STORE = 'pescar.purse.v1';
 export function openPurse( store ) {
-	const p = { money: 0, xp: 0, rods: {}, rod: 'first', best: {}, count: {}, baits: {}, bait: '', skills: {} };
-	try { const s = JSON.parse( store.getItem( STORE ) ); if ( s && typeof s === 'object' ) { if ( Number.isFinite( s.money ) && s.money > 0 ) p.money = Math.floor( s.money ); if ( Number.isFinite( s.xp ) && s.xp > 0 ) p.xp = Math.floor( s.xp ); for ( const r of RODS ) if ( s.rods?.[ r.id ] > 0 && r.price ) p.rods[ r.id ] = Math.min( r.life, Math.floor( s.rods[ r.id ] ) ); if ( p.rods[ s.rod ] ) p.rod = s.rod; for ( const k in NAMES ) if ( s.best?.[ k ] > 0 ) { p.best[ k ] = s.best[ k ]; p.count[ k ] = Math.max( 1, Math.floor( s.count?.[ k ] ) || 1 ); } for ( const b of BAITS ) if ( s.baits?.[ b.id ] > 0 ) p.baits[ b.id ] = Math.min( 999, Math.floor( s.baits[ b.id ] ) ); if ( p.baits[ s.bait ] ) p.bait = s.bait; for ( const k of SKILLS ) if ( s.skills?.[ k.id ] > 0 ) p.skills[ k.id ] = Math.min( k.max, Math.floor( s.skills[ k.id ] ) ); } } catch { /* start afresh */ }
+	const p = { money: 0, xp: 0, rods: {}, rod: 'first', best: {}, count: {}, baits: {}, bait: '', skills: {}, letters: [], relics: [] };
+	try { const s = JSON.parse( store.getItem( STORE ) ); if ( s && typeof s === 'object' ) { if ( Number.isFinite( s.money ) && s.money > 0 ) p.money = Math.floor( s.money ); if ( Number.isFinite( s.xp ) && s.xp > 0 ) p.xp = Math.floor( s.xp ); for ( const r of RODS ) if ( s.rods?.[ r.id ] > 0 && r.price ) p.rods[ r.id ] = Math.min( r.life, Math.floor( s.rods[ r.id ] ) ); if ( p.rods[ s.rod ] ) p.rod = s.rod; for ( const k in NAMES ) if ( s.best?.[ k ] > 0 ) { p.best[ k ] = s.best[ k ]; p.count[ k ] = Math.max( 1, Math.floor( s.count?.[ k ] ) || 1 ); } for ( const b of BAITS ) if ( s.baits?.[ b.id ] > 0 ) p.baits[ b.id ] = Math.min( 999, Math.floor( s.baits[ b.id ] ) ); if ( p.baits[ s.bait ] ) p.bait = s.bait; for ( const k of SKILLS ) if ( s.skills?.[ k.id ] > 0 ) p.skills[ k.id ] = Math.min( k.max, Math.floor( s.skills[ k.id ] ) ); if ( Array.isArray( s.letters ) ) for ( const l of s.letters ) if ( letterOf( l?.id ) && ! p.letters.some( q => q.id === l.id ) ) p.letters.push( { id: l.id, read: !! l.read } ); if ( Array.isArray( s.relics ) ) for ( const r of s.relics ) if ( relicOf( r?.id ) && ! p.relics.some( q => q.id === r.id ) ) p.relics.push( { id: r.id, told: !! r.told } ); } } catch { /* start afresh */ }
 	const save = () => { try { store.setItem( STORE, JSON.stringify( p ) ); } catch { /* private mode: keep it for this visit only */ } };
 	const rank = id => p.skills[ id ] ?? 0, cost = n => Math.round( n * ( 1 - .05 * rank( 'haggle' ) ) / 10 ) * 10, spent = () => { let n = 0; for ( const k in p.skills ) n += p.skills[ k ]; return n; }, left = () => Math.max( 0, levelOf( p.xp ).level - 1 - spent() ), open = k => rank( k.id ) < k.max && ( ! k.need || rank( k.need[ 0 ] ) >= k.need[ 1 ] );
 	return { rank, cost, worth: f => Math.round( priceOf( f ) * ( 1 + .06 * rank( 'eye' ) ) / 10 ) * 10,
@@ -78,6 +80,10 @@ export function openPurse( store ) {
 		get points() { return left(); }, canTrain: k => open( k ), train( k ) { if ( ! open( k ) || left() < 1 ) return false; p.skills[ k.id ] = rank( k.id ) + 1; save(); return true; }, forget() { p.skills = {}; save(); },
 		// The rod in these hands: what the fight reckons with
 		get grip() { const r = rodOf( p.rod ); return { power: r.power * ( 1 + .06 * rank( 'pull' ) ), strain: r.strain * ( 1 - .06 * rank( 'line' ) ), slip: r.slip * ( 1 - .08 * rank( 'hook' ) ), finish: rank( 'finish' ) ? 1.5 : 1 }; },
+		// Letters out of bottles, in the order in which they were found
+		get letters() { return p.letters; }, hasLetter: id => p.letters.some( l => l.id === id ), keepLetter( id ) { if ( ! letterOf( id ) || p.letters.some( l => l.id === id ) ) return false; p.letters.push( { id, read: false } ); save(); return true; }, readLetter( id ) { const l = p.letters.find( l => l.id === id ); if ( l && ! l.read ) { l.read = true; save(); } },
+		// Relics, never lost or used up. told: whether somebody has remarked on it
+		get relics() { return p.relics; }, hasRelic: id => p.relics.some( r => r.id === id ), keepRelic( id ) { if ( ! relicOf( id ) || p.relics.some( r => r.id === id ) ) return false; p.relics.push( { id, told: false } ); save(); return true; }, tellRelic() { const r = p.relics.find( q => ! q.told ); if ( ! r ) return ''; r.told = true; save(); return r.id; },
 		// Bait
 		get bait() { return baitOf( p.bait ); }, baits: id => p.baits[ id ] ?? 0, hang( id ) { p.bait = p.baits[ id ] > 0 ? id : ''; save(); },
 		buyBait( id ) { const b = baitOf( id ); if ( ! b || p.money < cost( b.price ) ) return false; p.money -= cost( b.price ); p.baits[ id ] = ( p.baits[ id ] ?? 0 ) + PACK; if ( ! p.bait ) p.bait = id; save(); return true; },
