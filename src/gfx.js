@@ -628,7 +628,7 @@ export function skyMaterial() {
 // Fish are simulated on the GPU and read straight from its buffers.
 const FIRE = uniformArray( [ [ 1, .74, .16 ], [ 1, .90, .34 ], [ 1, .60, .08 ], [ 1, .82, .20 ] ].map( a => new THREE.Vector4( ...a, 1 ) ), 'vec4' ); // gold and yellow only
 const SUNDIR = S;
-export function fishMaterial( sim, base, S, hi, own ) { // base: where this kind's list of fish in sight begins; own: the one fish on the hook; its aux.z = how far it bends under its own weight, aux.w = 1 out of the water
+export function fishMaterial( sim, base, S, hi, own ) { // base: where this kind's list of fish in sight begins; own: the one fish on the hook; its aux.z = how far it bends under its own weight, aux.w = 1 out of the water, - 1 only a dark shape
 	const id = own ? null : sim.seen.element( instanceIndex.add( uint( base ) ) ), A = own ? own.pos : sim.pos.element( id ), D = own ? own.dir : sim.dir.element( id ), X = own ? own.aux : sim.aux.element( id ), M = own ? own.meta : sim.meta.element( id ), aux = attribute( 'aux', 'vec4' ), va = varying( aux ), col = varying( attribute( 'col', 'vec4' ) );
 	const W = Fn( () => { const c = A.xyz.toVar(), w = wrapOff( c.xz ); c.assign( vec3( c.x.add( w.x ), c.y, c.z.add( w.y ) ) ); return fishPoint( c, D, X, M, S, false, own ); } )(), Nn = Fn( () => fishPoint( A.xyz, D, X, M, S, true, own ) )();
 	const P = varying( W ), Nv = varying( Nn ), sz = varying( M.w );
@@ -647,7 +647,7 @@ export function fishMaterial( sim, base, S, hi, own ) { // base: where this kind
 		const sp = mix( mix( S.size[ 1 ] > 5 ? .045 : .30 * ( .35 + S.irid ), .05, fin ), .6, eye ).toVar(), ro = mix( mix( S.size[ 1 ] > 5 ? .52 : .30, .5, fin ), .12, eye ).toVar(), glow = vec3( 0 ).toVar(), rel = d.div( sz.max( .15 ) ).toVar(), big = S.size[ 1 ] > 5 ? 3.2 : S.size[ 1 ] > 1 ? 1.6 : 1;
 		const h3 = ( i, k ) => fract( sin( vec3( dot( i, vec2( 127.1, 311.7 ) ), dot( i, vec2( 269.5, 183.3 ) ), dot( i, vec2( 113.5, 271.9 ) ) ).add( k ).add( sz.mul( 91 ) ) ).mul( 43758.5453 ) ), sun = sunShadow( P ).mul( .8 ).add( .25 ).mul( exp( min( P.y, 0 ).mul( .03 ) ) ).toVar(), T1 = normalize( varying( D.xyz ) ), T2 = cross( N, T1 );
 		// Under water the scales are clean and smooth: only soft blue and silver light comes off them.
-		const E = normalize( uCam.sub( P ) ), wet = ( own ? own.aux.w.mul( smoothstep( - .05, .10, P.y ) ) : float( 0 ) ).toVar();
+		const E = normalize( uCam.sub( P ) ), wet = ( own ? own.aux.w.max( 0 ).mul( smoothstep( - .05, .10, P.y ) ) : float( 0 ) ).toVar();
 		if ( ! S.fire ) { const nv = max( dot( N, E ), 0 ), H = normalize( E.add( SUNDIR ) ); glow.addAssign( mix( vec3( .10, .34, .56 ), vec3( .62, .74, .82 ), smoothstep( - .2, .9, N.y ) ).mul( pow( nv.oneMinus(), 2.2 ).mul( .22 ).add( pow( max( dot( N, H ), 0 ), 9 ).mul( .20 ) ) ).mul( body.mul( .8 ).add( .2 ) ).mul( sun ).mul( wet.oneMinus() ) ); }
 		const lap = pow( sin( va.x.mul( 8 ).sub( uT.mul( 1.5 ) ).add( texture( cloudTex, vec2( va.x.mul( .7 ).sub( uT.mul( .07 ) ), va.y.mul( .9 ).add( uT.mul( .05 ) ) ) ).r.mul( 13 ) ) ).mul( .5 ).add( .5 ), 7 ); if ( ! S.fire ) glow.addAssign( mix( vec3( .10, .42, .72 ), vec3( .60, .72, .80 ), sin( va.x.mul( 5 ).add( uT.mul( .6 ) ) ).mul( .5 ).add( .5 ) ).mul( lap ).mul( body ).mul( sun ).mul( N.y.mul( .35 ).add( .5 ) ).mul( .20 ).mul( wet.oneMinus() ) ); // light sliding along the flank
 		if ( S.fire ) { const q = vec2( va.x.mul( 74 * big ), va.y.mul( 46 * big ) ).toVar(), i = floor( q ), h = h3( i, 11 ).toVar(), k = S.fire ? FIRE.element( h.y.mul( 3.999 ).toInt() ).rgb.mul( 2.2 ) : vec3( 1 ), tw = pow( sin( uT.mul( h.x.mul( 2.6 ).add( 1.2 ) ).add( h.z.mul( 70 ) ).add( dot( N, normalize( uCam.sub( P ) ) ).mul( 16 ) ) ).mul( .5 ).add( .5 ), 6 ), o = length( fract( q ).sub( .5 ).sub( h.zx.sub( .5 ).mul( .5 ) ) ), aa = max( fwidth( q.x ), fwidth( q.y ) ).clamp( .001, 4 ), dotm = smoothstep( aa.mul( .5 ).add( .24 ), .04, o ).mul( step( .54, h.x ) ); glow.addAssign( k.mul( tw.mul( 3.4 ).add( .10 ) ).mul( mix( dotm, float( .05 ), smoothstep( .7, 1.8, aa ) ) ).mul( sun ).mul( mix( float( 1 ), .55, fin ) ).mul( eye.oneMinus() )); }
@@ -660,7 +660,7 @@ export function fishMaterial( sim, base, S, hi, own ) { // base: where this kind
 			alb.assign( mix( alb, mix( vec3( dot( alb, vec3( .3, .55, .15 ) ) ), alb, 1.45 ).max( 0 ).mul( 1.10 ), wet.mul( eye.oneMinus() ) ) ); ro.assign( mix( ro, .20, wet ) ); sp.assign( mix( sp, .10, wet ) );
 			glow.addAssign( skyColor( vec3( R.x, abs( R.y ).add( .03 ), R.z ) ).min( 2 ).mul( fr.mul( .62 ).add( .055 ) ).mul( mix( float( .35 ), 1, smoothstep( - .35, .25, R.y ) ) ).add( vec3( .93, .97, 1 ).mul( pow( hl, 220 ).mul( 3.2 ).add( pow( hl, 40 ).mul( .24 ) ).add( pow( hl, 7 ).mul( .07 ) ) ).mul( sh ) ).mul( wet ) );
 		} );
-		return applyFog( shade( P, N, alb, ro, sp, fin.mul( .8 ), mix( .75, 1, smoothstep( - .6, .4, N.y ) ), S.fire ? col.a.mul( .8 ).mul( eye.oneMinus() ) : float( 0 ) ).add( glow ), P );
+		const c = shade( P, N, alb, ro, sp, fin.mul( .8 ), mix( .75, 1, smoothstep( - .6, .4, N.y ) ), S.fire ? col.a.mul( .8 ).mul( eye.oneMinus() ) : float( 0 ) ).add( glow ); return applyFog( own ? mix( c, vec3( .004, .020, .026 ), step( own.aux.w, - .5 ) ) : c, P );
 	} )() } );
 }
 // Angle by which the body has turned down at distance s behind the mouth; the soft tail fin gives way most. fishing.js holds the same curve.
