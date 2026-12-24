@@ -11,6 +11,6 @@ export function createVendor( { add, cam, stand, fishing, purse } ) {
 	const buy = b => { const c = purse.cost( b.price ); if ( ! purse.buyBait( b.id ) ) say( `${ b.name }は${ PACK }個で${ yen( c ) }。あと${ yen( c - purse.money ) }足りないね。hombreに魚を売っておいで。` ); else say( `まいど！ ${ b.name }を${ PACK }個。${ purse.bait === b ? '竿に付けておいたよ。' : 'インベントリで付け替えてね。' }` ); list(); };
 	const talk = o => { open = o; $( 'stall' ).hidden = ! o; if ( o ) { say( purse.money < BAITS[ 0 ].price ? '餌がなくても釣りはできるよ。まずは釣った魚をhombreに売ってきな。' : HOLA[ hi ++ % HOLA.length ] ); list(); } };
 	$( 'mbye' ).onclick = () => talk( false );
-	const key = code => { if ( ! open ) { if ( code === 'KeyT' && who.near && ! fishing.active ) { talk( true ); return true; } return false; } if ( code === 'KeyT' || code === 'Escape' ) talk( false ); else if ( /^(Digit|Numpad)[1-6]$/.test( code ) ) buy( BAITS[ + code.slice( - 1 ) - 1 ] ); return ! code.startsWith( 'Arrow' ); };
+	const key = code => { if ( ! open ) { if ( code === 'KeyT' && who.near && ! fishing.active ) { talk( true ); return true; } return false; } if ( code === 'KeyT' || code === 'Escape' ) talk( false ); else if ( /^(Digit|Numpad)[1-7]$/.test( code ) ) buy( BAITS[ + code.slice( - 1 ) - 1 ] ); return ! code.startsWith( 'Arrow' ); };
 	return { key, talk, mesh: who.mesh, update( dt, time ) { who.update( dt, time ); if ( open && who.far > 5 ) talk( false ); }, get active() { return open; }, get near() { return who.near; } };
 }

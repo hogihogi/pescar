@@ -16,8 +16,9 @@ from equations import blur, compete, drain, evolve, fisher, gray_scott, lap, ste
 
 HERE = pathlib.Path(__file__).resolve().parent
 N = 384  # working grid; each cell is the mean of 4 by 4 of the world's
-SPREAD, REACT = "A", "B"
+SPREAD, REACT, TENSOR, CARRY = "A", "B", "C", "D"  # diffusion with drift, reaction and diffusion, the diffusion tensor (grain.py), transport of heat and matter (transport.py)
 GROUPS = {"land": "陸", "mountains": "山", "rocks": "岩", "rivers": "川", "plants": "植物", "animals": "動物"}
+KINDS, TERMS = {"heat": "熱", "matter": "物質"}, {"move": "移動 −v·∇u", "spread": "広がり Σ∂ᵢ(Dᵢⱼ∂ⱼu)", "decay": "減衰 −λu"}
 
 
 class World:
@@ -91,19 +92,24 @@ def measure(group, model, key, equation, note, seen, zero, full, spread=0., erro
 
 
 # ---------- Land and mountains
-def terrain(folder):
-    w = World(folder)
+def shuffled(w, seed):
+    """The same relief and the same roughness at every scale, but no order in it: the phases are drawn by lot."""
     ground = np.maximum(w.h, -3)
     base = blur(ground, 26)
     fine = ground - base
     env = np.sqrt(np.maximum(blur(fine ** 2, 20), 1e-6))
+    f = np.fft.rfft2(fine / env)
+    noise = np.fft.rfft2(np.random.default_rng(seed).normal(size=(N, N)))
+    return np.where(w.sea, w.h, np.maximum(.05, base + np.fft.irfft2(np.abs(f) * noise / np.abs(noise), (N, N)) * env))
 
-    def surrogate(seed):
-        """The same relief and the same roughness at every scale, but no order in it: the phases are drawn by lot."""
-        f = np.fft.rfft2(fine / env)
-        noise = np.fft.rfft2(np.random.default_rng(seed).normal(size=(N, N)))
-        return np.where(w.sea, w.h, np.maximum(.05, base + np.fft.irfft2(np.abs(f) * noise / np.abs(noise), (N, N)) * env))
 
+def eroded(w, z):
+    """The relief z after running water and creep have worked on it."""
+    return evolve(z, w.sea, np.where(w.sea, 0, np.maximum(.01, blur(np.maximum(w.h, -3), 26) * .03)), w.dx)
+
+
+def terrain(folder):
+    w = World(folder)
     still = (w.fresh > .08) | (w.bog > .08) | (w.lava > .25) | w.sea
     high = (w.h > 24) | (w.cone > .02)
     zones = {"land": (w.h > .9) & ~high & ~still, "mountains": high & ~still}
@@ -119,13 +125,16 @@ def terrain(folder):
         for name, zone in zones.items():
             m = zone & inner
             stream = m & (area * w.dx ** 2 > 600) & (run > 1e-3)
-            la, ls = np.log(area[stream]), np.log(run[stream])
+            la, ls, cone = np.log(area[stream]), np.log(run[stream]), w.cone[stream] > .02
+            for part in (cone, ~cone):  # S = U/K A^-1/2: volcanoes and mountains rise at different rates, each has its own U/K
+                if part.sum() > 5:
+                    la[part] -= la[part].mean(); ls[part] -= ls[part].mean()
             res[name] = dict(balance=corr(rankdata(bend[m]), rankdata(power[m])), concave=-np.polyfit(la, ls, 1)[0],
                              creep=np.sqrt((lap(blur(z, 2))[m] ** 2).mean() / (lap(z)[m] ** 2).mean()), hollows=-float((f - z > .25)[m].mean()))
         return res
 
-    fakes = [surrogate(s) for s in (11, 12, 13)]
-    worn = evolve(fakes[0], w.sea, np.where(w.sea, 0, np.maximum(.01, base * .03)), w.dx)
+    fakes = [shuffled(w, s) for s in (11, 12, 13)]
+    worn = eroded(w, fakes[0])
     seen, null, model = read(w.h), [read(z) for z in fakes], read(worn)
     text = dict(balance=("0 = U − K·A^½·S + D∇²h", "隆起・水の削り・土の拡散が釣り合っているか"), concave=("∂h/∂t = U − K·A^m·S^n", "集水面積が増えるほど勾配がゆるむか"),
                 creep=("∂h/∂t = D∇²h", "細かい凹凸が拡散でならされているか"), hollows=("∂h/∂t = −∇·q(堆積)", "水の抜けないくぼ地が土砂で埋まっているか"))
@@ -143,7 +152,15 @@ def water_and_rocks(folder):
     w, out = World(folder), []
     h, fresh, murk = (w.raw(k, t).reshape(w.big, w.big).astype(float) for k, t in (("H", np.float32), ("FRESH", np.uint8), ("MURK", np.uint8)))
     fine = lambda a, u, v: a[tuple(np.clip(((np.asarray(q) + w.width / 2) / w.width * w.big).astype(int), 0, w.big - 1) for q in (v, u))]
-    area = ndimage.maximum_filter(drain(w.h, w.sea)[3], 3) * w.dx ** 2
+    area = np.where(w.sea, 0, drain(w.h, w.sea)[3]) * w.dx ** 2  # out at sea nothing gathers
+
+    def gathered(u, v, half):
+        """The water that passes, wherever in the river's breadth its main thread runs on the grid."""
+        out = []
+        for r, c, b in zip(*w.cell(u, v), half):
+            n = int(np.ceil(b / w.dx)) + 1
+            out.append(area[max(0, r - n):r + n + 1, max(0, c - n):c + n + 1].max())
+        return np.maximum(out, w.dx ** 2)
     beds, banks, width, load, mud, model = [], [], [], [], [], []
     # The arms of a delta leave the river instead of gathering water: the laws of a drainage basin do not hold there.
     # A river begins at its spring: the brook above its head belongs to it.
@@ -151,14 +168,14 @@ def water_and_rocks(folder):
     for course in (c for k, c in enumerate(whole) if k not in w.info.get("arms", [])):
         u, v, half, upper = np.array(course).T
         step = np.hypot(np.diff(u, prepend=u[0]), np.diff(v, prepend=v[0]))
-        c, carried = (1. if half[0] > 1.5 else 0.), []
+        c, carried = np.interp(half[0], [1.5, 3], [0, 1]), []
         for j in range(len(u)):  # dc/ds = (supply - c) / 160 m; in a pond the mud settles within some 12 m
             supply = np.interp(half[j], [1.5, 3], [0, 1])
             pond = any(np.hypot((u[j] - a) * .86, v[j] - b) < r for a, b, r in w.info["ponds"])
             c = c * np.exp(-step[j] / 12) if pond else supply + (c - supply) * np.exp(-step[j] / 160)
             carried.append(c)
-        ok = (np.maximum(abs(u), abs(v)) < w.width / 2 - 30) & ((fine(fresh, u, v) > 120) | (upper > 0))
-        a = area[w.cell(u, v)]
+        ok = (np.maximum(abs(u), abs(v)) < w.width / 2 - 30) & ((fine(fresh, u, v) > 120) | (upper > 0)) & ~w.sea[w.cell(u, v)]
+        a = np.maximum.accumulate(gathered(u, v, half))  # dQ/ds = inflow >= 0: on its way to the mouth a river loses no water, even where its bed is flat and the routing leaves it
         fall = np.cumsum((step / np.sqrt(a))[::-1])[::-1]  # height above the mouth from  dz/ds = -(U/K) A^-1/2
         turn = np.arange(12) * np.pi / 6
         ring = np.stack([fine(h, u + 26 * np.cos(t), v + 26 * np.sin(t)) for t in turn])
@@ -168,7 +185,7 @@ def water_and_rocks(folder):
             beds.append(corr(fine(h, u, v)[ok], fall[ok]))
         if side.sum() > 6:
             banks.append(corr(np.nanmin(bank[:, side], 0), fall[side]))
-        width += list(np.log(half[ok])); load += list(np.log(a[ok])); mud += list(fine(murk, u, v)[ok]); model += list(np.array(carried)[ok])
+        width += list(np.log(half[ok])); load += list(np.log(a[ok])); seen = ok & ~(upper > 0); mud += list(fine(murk, u, v)[seen]); model += list(np.array(carried)[seen])  # a brook has water of its own, always clear, which this map does not colour
     se = lambda x: float(np.std(x) / np.sqrt(len(x)))
     out += [measure("rivers", SPREAD, "bed", "dz/ds = −(U/K)·A^−½", "川底の高さが、削りと隆起の釣り合う縦断形に合うか", np.mean(beds), 0, 1, error=se(beds)),
             measure("rivers", SPREAD, "valley", "dz/ds = −(U/K)·A^−½", "両岸の土地も同じ形で下流へ低くなるか", np.mean(banks), 0, 1, error=se(banks)),
@@ -316,6 +333,11 @@ def hump(p):
     return float((p[k] - low) / (p[k] + low)) if p[k] + low else 0., k
 
 
+def repeats(a):
+    """The hump of a pattern that may cover only the back or only the tail: where it lies is taken off first, along the body or round it."""
+    return max(hump(spectrum(a - a.mean(k, keepdims=True)))[0] for k in (0, 1))
+
+
 def turing():
     model = [gray_scott(SIDE, .037, .060, 1), gray_scott(SIDE, .030, .062, 2)]
     rng = np.random.default_rng(50)
@@ -328,8 +350,13 @@ def plants_spread(folder):
     w, rng = World(folder), np.random.default_rng(7)
     upland = w.trees[w.trees[:, 3] < 6]
     water = np.maximum(w.fresh, w.bog)
-    bank = w.dry & (w.slope < .7) & ndimage.binary_dilation(water > .3, iterations=8)
-    fits = [steady(water, m / w.dx) for m in (3, 5, 8, 12)]
+    wets = water.copy()
+    for b in w.info.get("brooks", []):  # too narrow to be seen in the maps, but their banks are wet
+        u, v = np.array(b).T
+        t = np.arange(0, len(u) - .75, .25)
+        wets[w.cell(np.interp(t, np.arange(len(u)), u), np.interp(t, np.arange(len(v)), v))] = 1
+    bank = w.dry & (w.slope < .7) & ndimage.binary_dilation(wets > .3, iterations=8)
+    fits = [steady(wets, m / w.dx) for m in (3, 5, 8, 12)]
     away = np.roll(w.wet, (60, 60), (0, 1))
     out = [measure("plants", SPREAD, "moisture", "0 = D∇²m − λm + S(水面)", "湿り気が川や池から拡散した形か", max(corr(w.wet[bank], f[bank]) for f in fits), max(corr(away[bank], f[bank]) for f in fits), 1)]
     damp = steady(water, 60 / w.dx)
@@ -408,6 +435,38 @@ def plants_react(folder):
     return out
 
 
+# ---------- What the fish wear
+def marks(pat, n=64):
+    """The patterns of PATTERN in src/gfx.js, in numbers: 1 where the ink is. A square of .68 body lengths: down the body, and once round it."""
+    kind, f, strength = pat
+    t = (np.arange(n) + .5) / n
+    s, q = np.meshgrid(.16 + .68 * t, 1 - abs(2 * t - 1))
+    step = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1))
+    fract = lambda x: x - np.floor(x)
+    saw = lambda x: abs(fract(x) - .5) * 2
+    row = lambda o: step(.30, .12, np.hypot(fract(s * f + o) - .5, (q - o * .24 - .74) * .34 * f))
+    if kind == 1:
+        m = step(-.05, .45, np.sin((s * f + np.sin(q * 9 + s * 13) * .30) * 6.283)) * step(.44, .30, q)
+    elif kind == 2:
+        m = step(.32, .20, np.hypot(fract(s * f) - .5, (q - .44) * .34 * f))
+    elif kind == 3:
+        m = step(.40, .32, saw((s + (q - .5) ** 2 * .12) * f + .12))
+    elif kind == 4:
+        m = step(.46, .34, saw(q * f + np.sin(s * 11) * .10))
+    elif kind == 5:
+        x, y = s * f, q * .34 * f
+        i, j = np.floor(x), np.floor(y)
+        a, b = fract(np.sin(i * 127.1 + j * 311.7) * 43758.5453), fract(np.sin(i * 269.5 + j * 183.3) * 43758.5453)
+        m = step(.33, .22, np.hypot(fract(x) - .5 - (a - .5) * .42, fract(y) - .5 - (b - .5) * .42) / (a * .5 + .65)) * (b >= .22)
+    elif kind == 6:
+        m = step(-.008, .008, s - f + (q - .5) * .26)
+    elif kind == 7:
+        m = step(.70, .92, np.maximum(saw((s + q * .34) * f), saw((s - q * .34) * f)))
+    else:
+        m = np.maximum(row(0), row(.5))
+    return m * strength
+
+
 # ---------- Animals
 def animals(folder):
     w, rng = World(folder), np.random.default_rng(31)
@@ -462,12 +521,12 @@ def animals(folder):
     spots = np.argwhere((dots == ndimage.maximum_filter(dots, 5, mode="wrap")) & (dots > dots.mean()))
     out.append(measure("animals", REACT, "spacing", "チューリング斑点の間隔", "群れどうしが一定の間隔で散らばっているか", even(mid, size), np.mean(lots), even(spots, SIDE ** 2), error=float(np.std(lots))))
     moved = np.hypot(*(walk[int(len(walk) * .8):] - walk[0]).transpose(2, 0, 1)).max(0) > 40
-    out.append(measure("animals", REACT, "shifting", "∂ρ/∂t ≠ 0", "分布が時間とともに移り変わるか(1時間で40 m以上移った個体の割合)", moved.mean(), 0, 1))
-    each = []
-    for s in w.info["skins"]:
-        skin = np.array(s["c"]).reshape(s["nu"] + 1, s["nv"] + 1, 4)[:-1, :-1] @ [.3, .6, .1, 0]
-        each.append(hump(spectrum(ndimage.zoom(skin, (64 / skin.shape[0], 64 / skin.shape[1]), order=1)))[0])
-    out.append(measure("animals", REACT, "skin", "∂u/∂t = Dᵤ∇²u + f(u,v), …", f"魚の体に縞や斑点のくり返しがあるか({len(each)}種の平均)", np.mean(each), plain, humped, spread, error=float(np.std(each) / np.sqrt(len(each)))))
+    out.append(measure("animals", REACT, "shifting", "∂ρ/∂t ≠ 0", "分布が時間とともに移り変わるか(3時間で40 m以上移った個体の割合)", moved.mean(), 0, 1))
+    noise = [repeats(blur(rng.normal(size=(SIDE, SIDE)), 5)) for _ in range(40)]  # the same reading of plain noise and of the solutions
+    plain, spread, humped = float(np.mean(noise)), float(np.std(noise) / np.sqrt(len(noise))), float(np.mean([repeats(m) for m in model]))
+    each = [repeats(marks(f["pat"])) if f["pat"] else plain for f in w.info["skins"]]  # back and belly set aside: only what is drawn over them
+    if each:
+        out.append(measure("animals", REACT, "skin", "∂u/∂t = Dᵤ∇²u + f(u,v), …", f"魚の体に縞や斑点のくり返しがあるか({len(each)}種の平均、うち模様のある種 {sum(f['pat'] is not None for f in w.info['skins'])})", np.mean(each), plain, humped, spread, error=float(np.std(each) / np.sqrt(len(each)))))
     return out
 
 
@@ -525,12 +584,34 @@ def facts(folder):
     return lines
 
 
-def report(world, label, found, seconds, before=None, extra=()):
+def transport_lines(carried):
+    """Heat and matter: movement, spreading and decay each have a score of their own."""
+    from transport import PLACES
+    by = {tuple([q["group"], *q["key"].split(":")]): q for q in carried}
+    mark = lambda q: "判別不能" if q["score"] is None else f"{q['score']}" + (f" ± {q['error']}" if q["error"] else "")
+    mean = lambda v: str(round(float(np.mean(v)))) if v else "判別不能"
+    given = lambda **k: [q["score"] for (g, p, t), q in by.items() if q["score"] is not None and all(dict(g=g, t=t)[a] == b for a, b in k.items())]
+    lines = ["## 熱と物質の輸送(移流・拡散・反応)", "", "∂u/∂t = −v·∇u + Σ ∂/∂xᵢ(Dᵢⱼ ∂u/∂xⱼ) − λu + S", "",
+             "移動・広がり・減衰を別々に採点しています。0点はその項が無い状態、100点は式のとおりにはたらいている状態です。", "",
+             "| 運ばれるもの | " + " | ".join(TERMS.values()) + " |", "|---|---:|---:|---:|"]
+    for g, name in KINDS.items():
+        lines += [f"| {name}: {PLACES[g, p]} | " + " | ".join(mark(by[g, p, t]) for t in TERMS) + " |" for (k, p) in PLACES if k == g and (g, p, "move") in by]
+        lines += [f"| **{name}の平均** | " + " | ".join(f"**{mean(given(g=g, t=t))}**" for t in TERMS) + " |"]
+    lines += ["", "| 運ばれるもの | 見ているもの | 読み取った値 | 点 |", "|---|---|---:|---:|"]
+    lines += [f"| {KINDS[g]}: {PLACES[g, p]} | {q['note']} | {q['seen']:.3f} | {mark(q)} |" for (g, p, t), q in by.items()]
+    return lines + ["", "- 空気は、30分間の記録に式を当てはめて、速さ v、拡散テンソル D、減る速さ λ を読み取りました。点は式の値との近さです(2倍ずれると50点)。水蒸気と雲の動きはゲーム内でこの式から計算しているので、移動と減衰の高い点は「計算が式どおり」という確認です。",
+                    "- そのほかは、できあがった分布を「全部の項がある解」「その項だけを抜いた解」と比べ、その項でしか説明できない部分がどれだけ見られるか(偏相関)を読み取った値です。項を抜いても答えがほとんど変わらないものは「判別不能」としました。", ""]
+
+
+def report(world, label, found, seconds, before=None, extra=(), tests=()):
     mean = lambda v: round(float(np.mean(v))) if (v := [x for x in v if x is not None]) else None
-    groups = {g: {m: mean([q["score"] for q in found if (q["group"], q["model"]) == (g, m)]) for m in (SPREAD, REACT)} for g in GROUPS}
-    total = {m: mean([groups[g][m] for g in GROUPS]) for m in (SPREAD, REACT)}
+    models = (SPREAD, REACT, TENSOR)
+    groups = {g: {m: mean([q["score"] for q in found if (q["group"], q["model"]) == (g, m)]) for m in models} for g in GROUPS}
+    total = {m: mean([groups[g][m] for g in GROUPS]) for m in models}
+    carried = [q for q in found if q["model"] == CARRY]
+    transport = {k: {t: mean([q["score"] for q in carried if q["group"] == k and q["key"].endswith(":" + t)]) for t in TERMS} for k in KINDS}
     day = time.strftime("%Y-%m-%d")
-    result = dict(label=label, date=day, sources=world["sources"], seconds=round(seconds, 1), total=total, groups=groups, measures=found)
+    result = dict(label=label, date=day, sources=world["sources"], seconds=round(seconds, 1), total=total, groups=groups, transport=transport, measures=found)
     text = json.dumps(result, ensure_ascii=False, indent="\t") + "\n"
     (HERE / "runs").mkdir(exist_ok=True)
     (HERE / "runs" / f"{day}-{label}-{world['sources']}.json").write_text(text)
@@ -540,14 +621,16 @@ def report(world, label, found, seconds, before=None, extra=()):
     cell = lambda v: "対象外" if v is None else str(v)
     lines = ["# 微分方程式による配置の採点", "", f"{day} / {label} / ソース {world['sources']}", "",
              "0点は「荒さは同じだが規則のない配置」、100点は「方程式を解いて作った配置」と同じ値になったことを表します。", "",
-             "| 対象 | A 拡散+移流・浸食と堆積 | B 反応拡散 |", "|---|---:|---:|",
-             *[f"| {n} | {cell(groups[g][SPREAD])}{was(g, SPREAD)} | {cell(groups[g][REACT])}{was(g, REACT)} |" for g, n in GROUPS.items()], "| **平均** | " + " | ".join(f"**{cell(total[m])}**" + (f" (前回 {before['total'][m]})" if before else "") for m in (SPREAD, REACT)) + " |", "",
+             "| 対象 | A 拡散+移流・浸食と堆積 | B 反応拡散 | C 拡散テンソル |", "|---|---:|---:|---:|",
+             *[f"| {n} | {cell(groups[g][SPREAD])}{was(g, SPREAD)} | {cell(groups[g][REACT])}{was(g, REACT)} | {cell(groups[g][TENSOR])}{was(g, TENSOR)} |" for g, n in GROUPS.items()], "| **平均** | " + " | ".join(f"**{cell(total[m])}**" + (f" (前回 {before['total'][m]})" if before and before["total"].get(m) is not None else "") for m in models) + " |", "",
+             "C は、向きによって広がり方が違う拡散 ∂u/∂t = Σ ∂/∂xᵢ(Dᵢⱼ ∂u/∂xⱼ) です。今までの拡散方程式は Dᵢⱼ = D·δᵢⱼ の場合にあたり、それで解いた配置が0点です。100点は、自然の筋(陸と山は斜面、岩は海岸線、川は流れ、植物は風、動物は等高線)に沿って横の4倍広がる D で解いた配置です。陸と山だけは、浸食の方程式の解と同じ強さの筋ができる D を100点にしています。", "",
              *([f"前回は {before['label']}(ソース {before['sources']})を、同じ採点方法で測った値です。", ""] if before else []),
              "## 内訳", "", "| 対象 | 方程式 | 見ているもの | この世界 | 0点の値 | 100点の値 | 点 |" + (" 前回 |" if before else ""), "|---|---|---|---:|---:|---:|---:|" + ("---:|" if before else "")]
-    for q in found:
+    for q in (q for q in found if q["model"] != CARRY):
         points = "判別不能" if q["score"] is None else f"{q['score']}" + (f" ± {q['error']}" if q["error"] else "")
         lines.append(f"| {GROUPS[q['group']]} | {q['equation']} | {q['note']} | {q['seen']:.3f} | {q['zero']:.3f} | {q['full']:.3f} | {points} |" + (f" {'―' if (v := old.get((q['group'], q['model'], q['key']))) is None else v} |" if before else ""))
-    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 陸と山の起伏、川すじ、植物、海岸の岩、川の石は、この採点と同じ方程式(隆起と浸食、移流のあるFisher–KPP、反応拡散、競争、拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *extra,
+    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 2026-12-24 に測り方を8か所直しました。山の勾配:火山と山地は隆起の速さが違うので、別々に当てはめます。川の濁り:小川は別の澄んだ水で描かれるので数えません。恐竜の足取り:1時間分ではなく3時間分を読みます。川幅と川底:集まる水の量を、海中を除き、川幅のなかの本流で読みます。川幅と水量:川は下流へ向かって水を失わないので、途中で減った読み取り値は上流の値で補います。植物の湿り気:小川も水面に数えます。魚の模様:モデルの地色ではなく、図鑑の200種に実際に描かれる模様を読みます。岩の筋:散った石は、比べる配置でもいちばん近い巨岩のものとして数えます。それより前の記録とは点を直接比べられません。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 陸と山の起伏、川すじ、植物、海岸の岩、川の石は、この採点と同じ方程式(隆起と浸食、移流のあるFisher–KPP、反応拡散、競争、拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *(transport_lines(carried) if carried else []), *extra,
+              *(["## 解き方の照合", "", "採点の前に毎回、計算を厳密解と照らし合わせています。1つでも外れると採点は止まります。", "", "| 照合したこと | 計算 | 正解 |", "|---|---:|---:|", *[f"| {what} | {seen:.4f} | {true:.4f} |" for what, seen, true, _ in tests], ""] if tests else []),
               "## 図", "", "![地形](terrain.png)", "", "左: 規則のない地形(0点)、中央: この世界、右: 浸食と堆積の方程式を解いた地形(100点)", "", "![岩と石](stones.png)", "", "左: この世界の海岸の岩(赤)と川の石(青)、右: 同じ数の岩を、崩れた岩場から拡散させた配置。円の大きさは岩の大きさ(見やすいよう拡大)", "", "![植物](plants.png)", "", "左: 樹木の密度、右: 拡散+風+増殖の方程式の解", "", "![模様](patterns.png)", "", "左: 下草の模様、右: 反応拡散が作る縞(Gray–Scott)", ""]
     (HERE / "SCORES.md").write_text("\n".join(lines))
     return result
@@ -559,18 +642,20 @@ def main():
     ask.add_argument("--world")
     ask.add_argument("--before", help="a file of runs/ to compare with")
     opt, t = ask.parse_args(), time.time()
+    import grain, tensor, transport
+    tests = tensor.passed()
     folder = opt.world or tempfile.mkdtemp(prefix="world-")
     if not opt.world:
         subprocess.run(["node", str(HERE / "export_world.mjs"), folder], check=True)
     with ProcessPoolExecutor(3) as pool:
-        jobs = [pool.submit(f, folder) for f in (terrain, plants_react, animals, plants_spread, water_and_rocks)]
+        jobs = [pool.submit(f, folder) for f in (terrain, plants_react, animals, plants_spread, water_and_rocks, *grain.JOBS, *transport.JOBS)]
         found = [q for j in jobs for q in j.result()]
-    order = list(GROUPS)
+    order = [*GROUPS, *KINDS]
     found.sort(key=lambda q: (order.index(q["group"]), q["model"]))
-    result = report(json.loads((pathlib.Path(folder) / "world.json").read_text()), opt.label, found, time.time() - t, json.loads(pathlib.Path(opt.before).read_text()) if opt.before else None, facts(folder))
+    result = report(json.loads((pathlib.Path(folder) / "world.json").read_text()), opt.label, found, time.time() - t, json.loads(pathlib.Path(opt.before).read_text()) if opt.before else None, facts(folder), tests)
     for q in found:
         print(f"{q['group']:10}{q['model']} {q['key']:12} seen {q['seen']:7.3f}  zero {q['zero']:7.3f}  full {q['full']:7.3f}  score {q['score']} ± {q['error']}")
-    print(json.dumps(dict(total=result["total"], groups=result["groups"], seconds=result["seconds"])))
+    print(json.dumps(dict(total=result["total"], groups=result["groups"], transport=result["transport"], seconds=result["seconds"])))
 
 
 if __name__ == "__main__":

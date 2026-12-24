@@ -65,6 +65,71 @@ HUES = {
  'coral': [[.35,.10,.06],[.90,.48,.24],[.97,.86,.66],[.98,.92,.80],.45], 'yellow': [[.36,.25,.03],[.90,.70,.14],[.97,.93,.66],[.08,.14,.24],.5], 'gray': [[.10,.12,.14],[.32,.36,.39],[.82,.84,.83],[.16,.18,.20],.12],
  'sand': [[.26,.19,.11],[.52,.42,.28],[.84,.78,.66],[.36,.26,.15],.08], 'black': [[.015,.016,.022],[.07,.08,.11],[.25,.27,.32],[.30,.42,.60],.4], 'pink': [[.30,.14,.16],[.70,.44,.44],[.93,.80,.76],[.50,.26,.28],.1],
 }
+# How a fish is coloured by the place it lives in. Open water: dark back, silver flank that mirrors the water, white belly (sardine, mackerel, tuna).
+# Sunlit shallows: vivid patterns. Reef and rocks: red and orange. Deep sea: red, which looks black down there, or black outright, some with lights.
+# A look: back, flank, belly, the line between back and flank, mirror (0-1), pattern, colour of the pattern.
+# A pattern: kind, how many to a body length, strength. Kinds: 1 mackerel bars on the back, 2 a row of dots (sardine), 3 upright bars, 4 stripes along the body, 5 spots, 6 hind part in another colour, 7 a net, 8 lights along the belly
+FRESH = set('rpmwf')
+FLOOR = {'angel', 'ray', 'carpet', 'sawray', 'hag'}
+SHARKS = {'shark', 'sixgill', 'lamnid', 'goblin', 'chim'}
+SHALLOW = {'disc', 'deep', 'squirrel', 'ribbon', 'sail', 'twofin', 'longfin'}
+ROCKY = {'coela', 'carp', 'sword', 'horned', 'bowfin', 'gar', 'eel'}
+BACK = {'silver': [.012, .085, .165], 'steel': [.008, .028, .095], 'green': [.010, .090, .062], 'teal': [.008, .110, .135], 'gray': [.045, .056, .070], 'violet': [.035, .026, .130], 'bronze': [.070, .044, .024], 'gold': [.090, .070, .018], 'black': [.007, .009, .015], 'olive': [.040, .052, .018], 'red': [.150, .024, .016], 'coral': [.170, .040, .022], 'sand': [.100, .078, .046], 'yellow': [.120, .090, .014], 'pink': [.130, .050, .055]}
+VIVID = {  # by the colour in the table below
+ 'yellow': ([.72, .42, .02], [.96, .70, .04], [.98, .90, .46], [.90, .52, .02], [3, 4.2, .92], [.012, .014, .035]),
+ 'coral': ([.70, .13, .015], [.94, .27, .025], [.98, .50, .13], [.98, .42, .06], [3, 3.1, .95], [.95, .95, .92]),
+ 'violet': ([.16, .015, .34], [.38, .035, .62], [.60, .16, .72], [.52, .06, .70], [6, .56, .96], [.98, .74, .03]),
+ 'teal': ([.006, .16, .30], [.012, .48, .56], [.10, .72, .66], [.02, .40, .60], [4, 5, .90], [.98, .40, .03]),
+ 'red': ([.52, .025, .012], [.84, .062, .022], [.97, .46, .30], [.92, .14, .04], [5, 13, .85], [.30, .74, .98]),
+ 'gold': ([.66, .30, .012], [.95, .50, .03], [.98, .82, .40], [.98, .62, .06], [4, 6, .85], [.02, .16, .72]),
+ 'green': ([.012, .20, .10], [.055, .56, .20], [.42, .86, .50], [.03, .48, .36], [7, 11, .75], [.88, .07, .30]),
+ 'silver': ([.84, .62, .05], [.93, .93, .88], [.97, .97, .94], [.95, .82, .20], [3, 2.5, .96], [.010, .010, .016]),
+ 'olive': ([.10, .13, .02], [.44, .46, .07], [.90, .86, .50], [.30, .34, .04], [5, 10, .80], [.02, .36, .74]),
+ 'bronze': ([.36, .10, .02], [.74, .28, .05], [.95, .72, .42], [.60, .18, .03], [3, 5, .75], [.12, .02, .015]),
+ 'steel': ([.006, .018, .30], [.016, .080, .74], [.14, .40, .95], [.01, .05, .55], [6, .62, .96], [.98, .80, .04]),
+}
+RUDDY = {'red': [.80, .070, .026], 'coral': [.92, .26, .040], 'gold': [.88, .38, .035], 'bronze': [.52, .13, .034], 'olive': [.60, .20, .035], 'yellow': [.92, .46, .040], 'silver': [.86, .30, .20], 'gray': [.48, .16, .085], 'black': [.42, .052, .026]}
+OWN_LOOK = {  # what the list itself says about a fish
+ 11: dict(back=[.010, .010, .013], side=[.040, .038, .044], belly=[.20, .18, .16], stripe=[.09, .08, .10], mir=.35, pat=None),  # black, shining scales
+ 28: dict(mir=1),  # silvery
+ 63: dict(pat=[4, 2.2, .35], ink=[.16, .17, .15]),  # three rows of very tall scales
+ 149: dict(pat=[8, 17, 1], ink=[.22, .74, 1]),  # traces of light organs
+ 176: dict(pat=[7, 13, .70], ink=[.010, .045, .050]),  # large scales with a net pattern
+}
+
+
+def zone(plan, at):
+    if set(at) <= FRESH: return 'fresh'
+    if plan in FLOOR: return 'floor'
+    if '6' in at and plan not in SHARKS: return 'deep'
+    if plan in SHARKS: return 'shark'
+    if plan in SHALLOW: return 'reef'
+    if plan in ROCKY: return 'rock'
+    return 'open'
+
+
+def look(no, plan, at, hue, bare, n):
+    """Colours, mirror and pattern of one fish. n: a number of its own, for everything left to chance."""
+    H, z = HUES[hue], zone(plan, at); tint = lambda a, b, t: [x + (y - x) * t for x, y in zip(a, b)]
+    if z == 'reef' or z == 'open' and hue in ('coral', 'yellow', 'red') or z == 'open' and plan in ('minnow', 'salmon') and set(at) & set('035') and hue in ('violet', 'gold', 'teal', 'bronze'):
+        b, s, w, l, pat, ink = VIVID.get(hue, VIVID['gold']); f = 1 + ((n >> 3) % 9 - 4) * .05
+        o = dict(back=b, side=s, belly=w, stripe=l, mir=.12, pat=[pat[0], round(pat[1] * (f if pat[0] != 6 else 1), 2), pat[2]], ink=ink)
+    elif z == 'open':
+        m = {'giant': .22, 'bill': .60, 'tuna': .72, 'pike': .72, 'flying': .80, 'tarpon': .95}.get(plan, .92); m *= .55 if hue == 'black' else 1
+        pat = {'herring': [2, 11, .70], 'minnow': [2, 9, .45] if n % 2 else None, 'icht': [1, 13, .75], 'lance': None, 'salmon': [1, 11, .60] if n % 3 else None, 'tuna': [1, 17, .55] if n % 2 else None, 'pike': [3, 9, .30], 'giant': [5, 16, .30] if no != 58 else None}.get(plan)
+        o = dict(back=BACK[hue], side=tint([.64, .72, .76], H[1], .22 if m > .5 else .62), belly=tint([.95, .97, .97], H[2], .12), stripe=tint(BACK[hue], [.10, .42, .60], .5), mir=m, pat=pat, ink=[x * .55 for x in BACK[hue]])
+    elif z == 'rock':
+        c = RUDDY.get(hue, RUDDY['coral']); o = dict(back=[x * .42 for x in c], side=c, belly=tint(c, [.97, .74, .56], .72), stripe=[min(1, x * 1.25) for x in c], mir=.15, pat=[[5, 12, .60], [3, 5, .40], [7, 9, .45]][n % 3], ink=[[.96, .80, .62], [x * .22 for x in c], [x * .30 for x in c]][n % 3])
+    elif z == 'deep':
+        if hue in ('red', 'bronze', 'gold', 'violet', 'coral'): c = [.70, .036, .020] if n % 2 else [.86, .15, .028]; o = dict(back=[x * .45 for x in c], side=c, belly=tint(c, [.95, .42, .26], .35), stripe=[x * .8 for x in c], mir=.10, pat=None, ink=c)
+        elif hue == 'silver': o = dict(back=[.006, .010, .020], side=[.50, .58, .64], belly=[.62, .68, .72], stripe=[.02, .05, .10], mir=1, pat=[8, 13, .9], ink=[.30, .82, 1])
+        else: o = dict(back=[.0045, .005, .0075], side=[.012, .0135, .020], belly=[.022, .025, .036], stripe=[.020, .026, .044], mir=.06, pat=[8, 9 + n % 7, .9] if n % 3 else None, ink=[[.22, .74, 1], [.42, 1, .62], [.75, .55, 1]][n % 3])
+    elif z == 'shark': o = dict(back=H[0], side=H[1], belly=tint([.93, .94, .93], H[2], .25), stripe=H[3], mir=.05, pat=[3, 8, .38] if no in (77, 44) else [5, 15, .30] if no == 36 else None, ink=[x * .45 for x in H[0]])
+    elif z == 'floor': o = dict(back=H[0], side=H[1], belly=H[2], stripe=H[3], mir=0, pat=None if plan == 'hag' else [[5, 17, .55], [7, 10, .40], [5, 11, .60]][n % 3], ink=[[x * .35 for x in H[0]], [x * .5 for x in H[0]], [min(1, x * 1.7) for x in H[1]]][n % 3])
+    else: o = dict(back=tint(H[0], BACK[hue], .4), side=H[1], belly=tint(H[2], [.93, .94, .88], .4), stripe=H[3], mir=.80 if hue in ('silver', 'steel') else .30, pat=[None, [5, 15, .55], [3, 7, .42], [1, 10, .60]][n % 4] if not bare else None, ink=[x * .5 for x in BACK[hue]])
+    o.update(OWN_LOOK.get(no, {})); return o
+
+
 # number, plan, where (S open sea, 0-6 islands, r river, p pond, m marsh, w swamp, f plunge pool), colour, own touches: h w height and width, * stars, anything else replaces the plan's value
 TABLE = """
 1 giant S steel *5
@@ -299,8 +364,10 @@ def main():
         S['prof'] = [[s, round(h * kh, 4), round(w * kw * (kh ** .5 if not S.get('flat') else 1), 4), round(c, 4)] for s, h, w, c in S['prof']]
         lo, hi = length(no, r[4]); star = star or (1 if hi < .13 else 2 if hi < .5 else 3 if hi < 1.3 else 4)
         n = zlib.crc32(key.encode()); j = lambda k: 1 + ((n >> (k * 5)) % 32 - 15.5) / 15.5 * .14
-        for i, k in enumerate(('back', 'side', 'belly', 'stripe')): S[k] = [round(min(1, v * j(i) * (j(4 + c) if k != 'belly' else 1)), 3) for c, v in enumerate(HUES[hue][i])]
-        S['irid'] = .05 if S.get('bare') else HUES[hue][4]
+        L = look(no, plan, at, hue, S.get('bare'), n)
+        for i, k in enumerate(('back', 'side', 'belly', 'stripe')): S[k] = [round(min(1, v * j(i) * (j(4 + c) ** .5 if k != 'belly' else 1)), 4) for c, v in enumerate(L[k])]
+        S['irid'] = .05 if S.get('bare') else HUES[hue][4]; S['mir'] = round(L['mir'], 2)
+        if L['pat']: S['pat'] = L['pat']; S['ink'] = [round(v, 3) for v in L['ink']]
         f = dict(name=key, no=no, jp=re.sub(r'[(（].*?[)）]', '', r[1]), sci=r[2], note=r[3], long=r[4], age=r[5], group=r[6], at=at, star=star, size=[round(lo / .85, 3), round(max(hi / 1.15, lo / .85 * 1.02), 3)])
         if key not in IN_SCENE: f.update({k: v for k, v in S.items() if v != 0}, amp=.045 if plan in ('giant', 'lamnid', 'ray', 'sawray') else .11 if plan in ('eel', 'hag') else .08)
         out.append(f)

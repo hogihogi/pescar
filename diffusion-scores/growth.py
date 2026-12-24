@@ -15,6 +15,7 @@ from scipy import ndimage
 from equations import blur, fisher, lap, steady
 from landscape import CODE as code
 from score import World, N
+from tensor import along, exact
 
 M = N // 2  # cells of 9 m, the grid that is written out
 LEVELS, SHADES = 8, 10  # steps of woods and undergrowth packed into one character
@@ -55,39 +56,47 @@ def woods(w, wet):
     return np.where(w.plantable, fisher(np.clip(room - .42 * eaten, 0, 1), .22, np.array(w.info["wind"]) * .35), 0), eaten
 
 
-def clumps(n, feed, kill, seed, steps=6000):
-    """Plants and the water they share. feed may differ from place to place: spots where it is dry, bands, then gaps where it is wet."""
+def clumps(n, feed, kill, seed, steps=6000, grain=None):
+    """grain: the wind; both spread four times as fast along it as across it, so that the pattern comes out twice as long that way. Plants and the water they share. feed may differ from place to place: spots where it is dry, bands, then gaps where it is wet."""
     rng = np.random.default_rng(seed)
     u, v = np.ones((n, n), np.float32), np.zeros((n, n), np.float32)
     for i, j in rng.integers(0, n - 3, (n * n // 60, 2)):
         u[i:i + 3, j:j + 3], v[i:i + 3, j:j + 3] = .5, .25 + .1 * rng.random()
     feed = np.asarray(feed, np.float32)
+    spread = lap
+    if grain is not None:
+        gx, gz = grain
+        a, b, c = .4 + 1.2 * gx * gx, 1.2 * gx * gz, .4 + 1.2 * gz * gz  # D_ij: 1.6 along, .4 across
+
+        def spread(q):
+            p = np.pad(q, 1, mode="edge")
+            return np.float32(a) * (p[1:-1, 2:] + p[1:-1, :-2] - 2 * q) + np.float32(c) * (p[2:, 1:-1] + p[:-2, 1:-1] - 2 * q) + np.float32(b / 2) * (p[2:, 2:] + p[:-2, :-2] - p[2:, :-2] - p[:-2, 2:])
     for _ in range(steps):
         z = u * v * v
-        u, v = u + .16 * lap(u) - z + feed * (1 - u), v + .08 * lap(v) + z - (feed + kill) * v
+        u, v = u + .16 * spread(u) - z + feed * (1 - u), v + .08 * spread(v) + z - (feed + kill) * v
     v = np.clip(v, 0, None)
     top = ndimage.maximum_filter(blur(v, 2), 25)
     return np.clip(v / np.maximum(blur(top, 12), .05), 0, 1)
 
 
-def rough(n, length, seed):
-    """Smooth noise of spread 1: soil, rock and luck, which no equation here knows."""
-    q = blur(np.random.default_rng(seed).normal(size=(n, n)), length)
+def rough(n, length, seed, wind=(1., 0.)):
+    """Smooth noise of spread 1: soil, rock and luck, which no equation here knows. What was blown together lies twice as long down the wind."""
+    q = exact(np.random.default_rng(seed).normal(size=(n, n)), along(*wind, 1.6, .4), length ** 2 / 2)
     return q / q.std()
 
 
-def bend(a, seed, far, length):
+def bend(a, seed, far, length, wind):
     """The pattern on uneven soil: pulled about by up to some `far` cells, over distances of `length`."""
     n = a.shape[0]
     z, x = np.mgrid[0:n, 0:n].astype(float)
-    return ndimage.map_coordinates(a, [z + far * rough(n, length, seed) + .4 * far * rough(n, length / 3, seed + 1), x + far * rough(n, length, seed + 2) + .4 * far * rough(n, length / 3, seed + 3)], order=1, mode="nearest")
+    return ndimage.map_coordinates(a, [z + far * rough(n, length, seed, wind) + .4 * far * rough(n, length / 3, seed + 1, wind), x + far * rough(n, length, seed + 2, wind) + .4 * far * rough(n, length / 3, seed + 3, wind)], order=1, mode="nearest")
 
 
-def lay(rho, low, high, wet, eaten, pull=(2.0, 1.3), odd=(.15, .08, .02)):
+def lay(rho, low, high, wet, eaten, wind, pull=(1.3, .8), odd=(.15, .08, .02)):
     """Woods and undergrowth from the solutions and the unevenness of the ground. pull: how far the patterns are bent; odd: differences in age, single trees, single ferns."""
-    age = np.clip(.78 + odd[0] * rough(N, 4, 31), .15, 1)  # not every stand is as old and as dense as the next
-    stand = np.clip(np.clip(1.65 * rho, 0, 1) * (.06 + 1.30 * up(.0, .42, bend(high, 41, pull[0], 7)) * age + odd[1] * rough(N, 2, 33)), .03, 1)
-    gaps = 1 - up(-.02, .30, bend(low, 51, pull[1], 5) + odd[2] * rough(N, 2, 34))
+    age = np.clip(.78 + odd[0] * rough(N, 4, 31, wind), .15, 1)  # not every stand is as old and as dense as the next
+    stand = np.clip(np.clip(1.65 * rho, 0, 1) * (.06 + 1.30 * up(.0, .42, bend(high, 41, pull[0], 7, wind)) * age + odd[1] * rough(N, 2, 33, wind)), .03, 1)
+    gaps = 1 - up(-.02, .30, bend(low, 51, pull[1], 5, wind) + odd[2] * rough(N, 2, 34, wind))
     return stand, (1 - gaps * (.85 - .30 * up(.2, .7, wet))) * (1 - .15 * eaten)
 
 
@@ -113,13 +122,13 @@ def main():
     w = World(o.world)
     wet = moisture(w)
     rho, eaten = woods(w, wet)
-    # Bands of undergrowth some 50 m apart; stands of trees some 75 m apart, each on a grid that gives the pattern that breadth
-    low = clumps(N, .030 + .012 * wet, .0615, 1)
-    q = 256
-    high = clumps(q, .030 + .010 * ndimage.zoom(wet, q / N, order=1), .0615, 2)
-    high = np.clip(ndimage.zoom(high, N / q, order=1), 0, 1)
+    # Undergrowth in groups some 50 m broad and 100 m long down the wind, stands of trees twice as large
+    wind = np.array(w.info["wind"]) / np.hypot(*w.info["wind"])
+    def groups(q, a, b, seed):
+        return np.clip(ndimage.zoom(clumps(q, a + b * ndimage.zoom(wet, q / N, order=1), .0615, seed, grain=wind), N / q, order=1), 0, 1)
+    low, high = groups(256, .030, .012, 1), groups(128, .030, .010, 2)
     top = np.quantile(rho[w.plantable], .97)
-    stand, under = lay(rho / top, low, high, wet, eaten)
+    stand, under = lay(rho / top, low, high, wet, eaten, wind)
     kind = rivals(w, wet)
     ok = w.plantable
     print(f"plantable {ok.mean():.2f} of the grid; woods {stand[ok].mean():.2f}, undergrowth {under[ok].mean():.2f} on the average")

@@ -2,6 +2,8 @@
 import { FISH, FISH_BY } from './fishes.js';
 import { letterOf } from './letters.js';
 import { relicOf } from './relics.js';
+import { levelOf, carryOver, CURVE } from './exp.js';
+export { TOP, need, levelOf } from './exp.js';
 export const NAMES = Object.fromEntries( FISH.map( f => [ f.name, f.jp ] ) );
 const WEIGHT = [ 0, 10, 7, 4, 1.8, .6 ], HOME = { S: 'sea', r: 'river', p: 'pond', m: 'marsh', w: 'swamp', f: 'plunge', L: 'lava' }, table = ( f, sum ) => { const l = FISH.filter( f ), n = l.reduce( ( a, s ) => a + WEIGHT[ s.star ], 0 ); return Object.fromEntries( l.map( s => [ s.name, WEIGHT[ s.star ] / n * sum ] ) ); };
 // Chance of each bite, in percent, by the kind of water: the rarer the fish, the seldomer.
@@ -18,6 +20,7 @@ export const PACK = 10, BAITS = [
 	{ id: 'strip', name: '魚の切り身', price: 320, in: [ 'sea', ...FRESH ], big: .8, note: '大きな魚がかかりやすい' },
 	{ id: 'fruit', name: 'ソテツの実だんご', price: 420, in: [ 'sea' ], local: 3, note: 'その島だけの魚を呼ぶ' },
 	{ id: 'squid', name: 'ベレムナイトの身', price: 480, in: [ 'sea', ...FRESH ], rare: 2.2, note: '珍しい魚がかかりやすい' },
+	{ id: 'live', name: '泳がせ用の小魚', price: 800, in: [ 'sea', ...FRESH ], boss: 4, note: '大物専用の生き餌。大物がかかりやすい' },
 	{ id: 'ember', name: '火の粉虫', price: 900, in: [ 'lava' ], quick: .6, rare: 1.6, note: '火口の魚が好む' },
 ];
 export const baitOf = id => BAITS.find( b => b.id === id ) ?? null;
@@ -44,16 +47,23 @@ export function chances( place, isle = - 1, bait = null, rank = NONE ) {
 	for ( const k in W ) W[ k ] *= 100 / sum; return W;
 }
 // The first rod never wears out. The ones hombre sells pull harder and are kinder to the line, but last a set number of outings, and he only sells them to anglers of that level.
-// look: polished metal, radiance, fire
+// look: polished metal, radiance, fire. boss: made for the big ones, see below
 export const RODS = [
 	{ id: 'first', name: 'はじめの竿', lv: 1, life: Infinity, price: 0, power: 1, strain: 1, slip: 1, tint: [ .44, .31, .17 ], look: [ 0, 0, 0 ], note: '壊れない' },
 	{ id: 'ginkgo', name: 'イチョウの竿', lv: 1, life: 30, price: 1500, power: 1.25, strain: .88, slip: .78, tint: [ .68, .54, .32 ], look: [ 0, 0, 0 ], note: 'しなやかで外れにくい' },
 	{ id: 'araucaria', name: 'ナンヨウスギの竿', lv: 3, life: 45, price: 3500, power: 1.5, strain: .78, slip: .62, tint: [ .74, .50, .24 ], look: [ .10, .04, 0 ], note: '大物を引ける強さ' },
+	{ id: 'giant', name: '大物竿', lv: 4, life: 40, price: 6000, power: 1.6, strain: .74, slip: .55, boss: 3, tint: [ .30, .05, .04 ], look: [ .25, .03, 0 ], note: '大物専用。大物がかかりやすく、逃げられにくい' },
 	{ id: 'bone', name: '魚竜の骨の竿', lv: 5, life: 60, price: 7000, power: 1.75, strain: .69, slip: .48, tint: [ .76, .74, .68 ], look: [ .35, .05, 0 ], note: '骨の粘りと軽さ' },
 	{ id: 'silver', name: '白銀の竿', lv: 7, life: 80, price: 12000, power: 2, strain: .60, slip: .38, tint: [ .78, .82, .88 ], look: [ 1, .10, 0 ], note: '磨きあげた銀' },
 	{ id: 'gold', name: '黄金の竿', lv: 9, life: 100, price: 16000, power: 2.35, strain: .52, slip: .29, tint: [ 1, .66, .17 ], look: [ 1, .75, 0 ], note: '光を放つ金' },
 	{ id: 'flame', name: '炎の竿', lv: 10, life: 60, price: 22000, power: 2.4, strain: .50, slip: .27, tint: [ .05, .04, .04 ], look: [ 0, 0, 1 ], note: '火口で釣れる唯一の竿' },
 ];
+// The big ones. Now and then one of the giants of a water takes the hook; the rod and the bait made for them bring it about far more often.
+export const BIG = 1.5; // metres from which any fish is landed like one of them
+const LURK = { pond: [ 'Ceratodus', 'Lepidotes' ], marsh: [ 'Ceratodus', 'Lepidotes' ], plunge: [ 'Lepidotes', 'Ceratodus' ] }, longest = k => FISH_BY[ k ].size[ 1 ]; // these waters hold only small kinds of their own: what lurks there has strayed in
+export const bosses = ( place, isle = - 1 ) => { if ( LURK[ place ] ) return LURK[ place ]; const L = Object.keys( { ...bitesIn( place ), ...place === 'sea' ? ENDEMIC[ isle ] ?? {} : {} } ).filter( k => longest( k ) <= 4.5 ).sort( ( a, b ) => longest( b ) - longest( a ) ); return L.filter( ( k, i ) => i < 5 && longest( k ) > .35 * longest( L[ 0 ] ) ); };
+export const bossChance = ( bait = null, rod = null, rank = NONE ) => Math.min( .5, .015 * ( rod?.boss ?? 1 ) * ( bait?.boss ?? 1 ) * ( 1 + .15 * rank( 'big' ) ) );
+export const bossSize = ( k, u ) => { const l = longest( k ); return l * ( l < 2 ? 1.2 + .4 * u : .95 + .2 * u ); };
 export const rodOf = id => RODS.find( r => r.id === id ) ?? RODS[ 0 ];
 const PER_CM = [ 0, 2, 5, 9, 15, 40 ];
 export const sizeRange = k => { const [ lo, hi ] = FISH_BY[ k ].size; return [ lo * .85, hi * 1.15 ]; };
@@ -64,22 +74,20 @@ export function grade( k, cm ) { const [ a, b ] = sizeRange( k ), u = Math.pow( 
 export const priceOf = f => Math.max( 10, Math.round( PER_CM[ rarity( f.k ) ] * ( Math.min( f.cm, 300 ) + Math.max( 0, f.cm - 300 ) * .25 ) * grade( f.k, f.cm ).k * ( FISH_BY[ f.k ].fire ? 1.5 : 1 ) / 10 ) * 10 );
 export const yen = n => n.toLocaleString( 'ja-JP' ) + '円', stars = k => '★'.repeat( rarity( k ) );
 
-// Fishing level. Every outing teaches something; rare and big fish teach the most.
-export const TOP = 50, need = l => 30 + 22 * ( l - 1 ); // experience from level l to the next
+// Every outing teaches something; rare and big fish teach the most. What a level asks for: exp.js
 export const lesson = ( k, cm ) => k ? Math.round( [ 0, 12, 18, 26, 40, 70 ][ rarity( k ) ] * grade( k, cm ).k ) : 4;
-export const levelOf = xp => { let l = 1; while ( l < TOP && xp >= need( l ) ) xp -= need( l ++ ); return { level: l, at: l < TOP ? xp : need( l ), of: need( l ) }; };
 
 const STORE = 'pescar.purse.v1';
 export function openPurse( store ) {
-	const p = { money: 0, xp: 0, rods: {}, rod: 'first', best: {}, count: {}, baits: {}, bait: '', skills: {}, letters: [], relics: [] };
-	try { const s = JSON.parse( store.getItem( STORE ) ); if ( s && typeof s === 'object' ) { if ( Number.isFinite( s.money ) && s.money > 0 ) p.money = Math.floor( s.money ); if ( Number.isFinite( s.xp ) && s.xp > 0 ) p.xp = Math.floor( s.xp ); for ( const r of RODS ) if ( s.rods?.[ r.id ] > 0 && r.price ) p.rods[ r.id ] = Math.min( r.life, Math.floor( s.rods[ r.id ] ) ); if ( p.rods[ s.rod ] ) p.rod = s.rod; for ( const k in NAMES ) if ( s.best?.[ k ] > 0 ) { p.best[ k ] = s.best[ k ]; p.count[ k ] = Math.max( 1, Math.floor( s.count?.[ k ] ) || 1 ); } for ( const b of BAITS ) if ( s.baits?.[ b.id ] > 0 ) p.baits[ b.id ] = Math.min( 999, Math.floor( s.baits[ b.id ] ) ); if ( p.baits[ s.bait ] ) p.bait = s.bait; for ( const k of SKILLS ) if ( s.skills?.[ k.id ] > 0 ) p.skills[ k.id ] = Math.min( k.max, Math.floor( s.skills[ k.id ] ) ); if ( Array.isArray( s.letters ) ) for ( const l of s.letters ) if ( letterOf( l?.id ) && ! p.letters.some( q => q.id === l.id ) ) p.letters.push( { id: l.id, read: !! l.read } ); if ( Array.isArray( s.relics ) ) for ( const r of s.relics ) if ( relicOf( r?.id ) && ! p.relics.some( q => q.id === r.id ) ) p.relics.push( { id: r.id, told: !! r.told } ); } } catch { /* start afresh */ }
+	const p = { money: 0, xp: 0, curve: CURVE, rods: {}, rod: 'first', best: {}, count: {}, baits: {}, bait: '', skills: {}, letters: [], relics: [] };
+	try { const s = JSON.parse( store.getItem( STORE ) ); if ( s && typeof s === 'object' ) { if ( Number.isFinite( s.money ) && s.money > 0 ) p.money = Math.floor( s.money ); if ( Number.isFinite( s.xp ) && s.xp > 0 ) p.xp = s.curve === CURVE ? Math.floor( s.xp ) : carryOver( Math.floor( s.xp ) ); for ( const r of RODS ) if ( s.rods?.[ r.id ] > 0 && r.price ) p.rods[ r.id ] = Math.min( r.life, Math.floor( s.rods[ r.id ] ) ); if ( p.rods[ s.rod ] ) p.rod = s.rod; for ( const k in NAMES ) if ( s.best?.[ k ] > 0 ) { p.best[ k ] = s.best[ k ]; p.count[ k ] = Math.max( 1, Math.floor( s.count?.[ k ] ) || 1 ); } for ( const b of BAITS ) if ( s.baits?.[ b.id ] > 0 ) p.baits[ b.id ] = Math.min( 999, Math.floor( s.baits[ b.id ] ) ); if ( p.baits[ s.bait ] ) p.bait = s.bait; for ( const k of SKILLS ) if ( s.skills?.[ k.id ] > 0 ) p.skills[ k.id ] = Math.min( k.max, Math.floor( s.skills[ k.id ] ) ); if ( Array.isArray( s.letters ) ) for ( const l of s.letters ) if ( letterOf( l?.id ) && ! p.letters.some( q => q.id === l.id ) ) p.letters.push( { id: l.id, read: !! l.read } ); if ( Array.isArray( s.relics ) ) for ( const r of s.relics ) if ( relicOf( r?.id ) && ! p.relics.some( q => q.id === r.id ) ) p.relics.push( { id: r.id, told: !! r.told } ); } } catch { /* start afresh */ }
 	const save = () => { try { store.setItem( STORE, JSON.stringify( p ) ); } catch { /* private mode: keep it for this visit only */ } };
 	const rank = id => p.skills[ id ] ?? 0, cost = n => Math.round( n * ( 1 - .05 * rank( 'haggle' ) ) / 10 ) * 10, spent = () => { let n = 0; for ( const k in p.skills ) n += p.skills[ k ]; return n; }, left = () => Math.max( 0, levelOf( p.xp ).level - 1 - spent() ), open = k => rank( k.id ) < k.max && ( ! k.need || rank( k.need[ 0 ] ) >= k.need[ 1 ] );
 	return { rank, cost, worth: f => Math.round( priceOf( f ) * ( 1 + .06 * rank( 'eye' ) ) / 10 ) * 10,
 		// Skill points
 		get points() { return left(); }, canTrain: k => open( k ), train( k ) { if ( ! open( k ) || left() < 1 ) return false; p.skills[ k.id ] = rank( k.id ) + 1; save(); return true; }, forget() { p.skills = {}; save(); },
 		// The rod in these hands: what the fight reckons with
-		get grip() { const r = rodOf( p.rod ); return { power: r.power * ( 1 + .06 * rank( 'pull' ) ), strain: r.strain * ( 1 - .06 * rank( 'line' ) ), slip: r.slip * ( 1 - .08 * rank( 'hook' ) ), finish: rank( 'finish' ) ? 1.5 : 1 }; },
+		get grip() { return this.hold( false ); }, hold( big ) { const r = rodOf( p.rod ), k = big && r.boss; return { power: r.power * ( k ? 1.35 : 1 ) * ( 1 + .06 * rank( 'pull' ) ), strain: r.strain * ( k ? .78 : 1 ) * ( 1 - .06 * rank( 'line' ) ), slip: r.slip * ( k ? .5 : 1 ) * ( 1 - .08 * rank( 'hook' ) ), finish: rank( 'finish' ) ? 1.5 : 1 }; }, // big: one of the giants is on the hook
 		// Letters out of bottles, in the order in which they were found
 		get letters() { return p.letters; }, hasLetter: id => p.letters.some( l => l.id === id ), keepLetter( id ) { if ( ! letterOf( id ) || p.letters.some( l => l.id === id ) ) return false; p.letters.push( { id, read: false } ); save(); return true; }, readLetter( id ) { const l = p.letters.find( l => l.id === id ); if ( l && ! l.read ) { l.read = true; save(); } },
 		// Relics, never lost or used up. told: whether somebody has remarked on it

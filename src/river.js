@@ -1,6 +1,6 @@
 // What the rivers carry. A stone loses size and corners with every metre it is dragged: dD/ds = - a D, dP/ds = ( 1 - P ) / l, so great angular rocks lie at the source, rounded stones further on, then gravel, sand and mud (those are drawn by the ground, see GRAIN).
 // Hard chert wears so slowly that some of it reaches the lower course with its corners on. Fast shallow riffles keep the large stones, still pools only what is fine.
-import { rng, smooth } from './rng.js';
+import { rng, smooth, pnoise } from './rng.js';
 import { NK, geology } from './geology.js';
 import { CC, RIVERS, VOLCANOES, brooks, falls, riverAt, contY, freshAt, swampAt, marshAt, flowAt } from './continent.js';
 /** Every stone on the beds of rivers and brooks. */
@@ -10,10 +10,11 @@ export function bedload() {
 	const row = ( V, s ) => { let j = 0; while ( j < V.S.length - 2 && V.S[ j + 1 ] < s ) j ++; return V.load.subarray( j * ( NK + 1 ) ); }, pick = ( a, hard, r ) => { const w = i => hard ? i === 3 || i === 9 ? 5 * a[ i ] + .004 : i === 14 ? a[ i ] + .004 : 0 : i === 3 || i === 9 ? 0 : a[ i ]; // what stays angular for so long is chert or hornfels
 		let t = 0, k = 0; for ( let i = 0; i < NK; i ++ ) t += w( i ); for ( r *= t; k < NK - 1 && r >= w( k ); k ++ ) r -= w( k ); return [ k, a[ NK ] ]; };
 	const richness = ( rich, n ) => Math.max( .02, Math.min( .98, .25 + .75 * rich + .62 * ( ( n * .618034 ) % 1 - .62 ) ) );
+	const streak = ( s, off, k ) => pnoise( s * .055 + 9, k * 7.31 + .5, off * .30 + 700, 4096 ); // the current sorts them into ribbons: a stone is more like the one downstream than the one beside it
 	RIVERS.forEach( ( V, k ) => { if ( V.from !== undefined ) return; /* the arms carry sand */ const D0 = Math.min( 1.25, .50 + .075 * V.w1 );
 		for ( let s = 3; s < V.len - 6; ) { riverAt( k, s, P ); const [ u, v, dx, dz, w, r ] = P, a = s / V.len; s -= Math.log( 1 - R() ) / ( ( .22 + 1.9 * r * r ) * Math.min( 1.9, .75 + .16 * w ) * ( 1 - .45 * a ) );
-			const hard = R() < .08, D = Math.min( .5 * w + .25, D0 * Math.exp( - a * ( hard ? 1.2 : WEAR ) ) * ( .34 + .80 * r ) * Math.exp( .42 * gauss() ) ), round = hard ? .1 : 1 - Math.exp( - a * ROUND ); if ( D < .085 ) continue;
-			const off = ( R() + R() - 1 ) * w * ( a < .35 ? 1.45 : 1.1 ), U = u - dz * off, W = v + dx * off, x = CC[ 0 ] + U, z = CC[ 1 ] + W, h = contY( x, z ); if ( h > .7 || h < - 3.4 || swampAt( x, z ) + marshAt( x, z ) > 40 || h < 0 && ( freshAt( x, z ) < 100 || flowAt( x, z ) < 34 ) ) continue; // ponds and bogs hold mud
+			const off = ( R() + R() - 1 ) * w * ( a < .35 ? 1.45 : 1.1 ), hard = R() < .08, D = Math.min( .5 * w + .25, D0 * Math.exp( - a * ( hard ? 1.2 : WEAR ) ) * ( .34 + .80 * r ) * Math.exp( .26 * gauss() + 1.5 * streak( s, off, k ) ) ), round = hard ? .1 : 1 - Math.exp( - a * ROUND ); if ( D < .085 ) continue;
+			const U = u - dz * off, W = v + dx * off, x = CC[ 0 ] + U, z = CC[ 1 ] + W, h = contY( x, z ); if ( h > .7 || h < - 3.4 || swampAt( x, z ) + marshAt( x, z ) > 40 || h < 0 && ( freshAt( x, z ) < 100 || flowAt( x, z ) < 34 ) ) continue; // ponds and bogs hold mud
 			const [ kind, rich ] = pick( row( V, s ), hard, R() ), veins = richness( rich, out.length ); out.push( { u: U, v: W, s: D, round, hard, kind, veins, k, at: a, riffle: r } ); } } );
 	const lies = out.filter( q => { const x = CC[ 0 ] + q.u, z = CC[ 1 ] + q.v; return contY( x, z ) > 0 || flowAt( x, z ) >= 34; } ); // where a fall has dug its pool the water no longer drags the river's stones
 	// Brooks: small, broken stones in the bed and along it, larger where it drops. Round the pools lies what fell from the wall, the largest pieces at its foot; the way out stays free.
