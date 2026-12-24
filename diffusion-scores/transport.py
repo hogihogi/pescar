@@ -109,11 +109,12 @@ def best(u, tries):
 
 
 def rivers(folder):
-    """Mud along the rivers. In metres: d( D c' )/ds - c' - rate ( c - what is stirred up ) = 0; ponds let it settle within 12 m."""
+    """Mud along the rivers. In metres: d( D c' )/ds - c' - rate ( c - what is stirred up ) = 0; ponds let it settle within 12 m.
+    Over what length the current stirs it up, and whether a spring brings any, is what suits the world best, as for the other fields."""
     w = World(folder)
     murk = w.raw("MURK", np.uint8).reshape(w.big, w.big) / 255.
     fine = lambda a, u, v: a[tuple(np.clip(((np.asarray(q) + w.width / 2) / w.width * w.big).astype(int), 0, w.big - 1) for q in (v, u))]
-    seen, all_, blocks = [], {k: [] for k in ("whole", *TERMS)}, []
+    seen, blocks, reaches = [], [], []
     for k, course in enumerate(w.info["rivers"]):
         if k in w.info.get("arms", []):
             continue
@@ -127,21 +128,21 @@ def rivers(folder):
         pond = np.any([np.hypot((u - a) * .86, v - b) < r for a, b, r in w.info["ponds"]], 0)
         stirred, n = np.where(pond, 0, np.interp(half, [1.5, 3], [0, 1])), len(q)
 
-        def solve(move=1., spread=9., settles=True):
-            rate = np.where(pond, 1 / 12 if settles else 0, 1 / 160)
+        def solve(length, spring, move=1., spread=9., settles=True, pond=pond, stirred=stirred, n=n, ok=ok):
+            rate = np.where(pond, 1 / 12 if settles else 0, 1 / length)
             d, e = spread / 4., move / 2.
             m = sparse.diags([np.full(n - 1, -d - e), 2 * d + e + rate + 1e-9, np.full(n - 1, -d)], [-1, 0, 1]).tolil()
             m[0, 0] -= d; m[-1, -1] -= d
             b = rate * stirred
-            b[0] += e * stirred[0]
-            m[0, 0] += 0
-            return spsolve(m.tocsc(), b)
+            b[0] += e * stirred[0] * spring
+            return spsolve(m.tocsc(), b)[ok]
+        reaches.append(solve)
         seen.append(fine(murk, u, v)[ok])
-        for name, c in dict(whole=solve(), move=solve(move=0.), spread=solve(spread=0.), decay=solve(settles=False)).items():
-            all_[name].append(c[ok])
         blocks.append((q[ok] // 40).astype(int) + 1000 * k)
+    whole, length, spring = best(np.concatenate(seen), [(np.concatenate([f(a, b) for f in reaches]), a, b) for a in (120, 160, 200, 250) for b in (0, 1)])
+    without = lambda **o: np.concatenate([f(length, spring, **o) for f in reaches])
     return compare("matter", "river", dict(move="川の濁りが下流へ運ばれるか", spread="川の濁りが流れの向きに混ざって広がるか", decay="川の濁りが池で沈んで減るか"),
-                   np.concatenate(seen), {k: np.concatenate(a) for k, a in all_.items()}, np.concatenate(blocks))
+                   np.concatenate(seen), dict(whole=whole, move=without(move=0.), spread=without(spread=0.), decay=without(settles=False)), np.concatenate(blocks))
 
 
 def around(u, m, held, level, v, sizes, pushes, notes, kind, key, block=16):

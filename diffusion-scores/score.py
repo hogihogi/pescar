@@ -32,13 +32,22 @@ class World:
         for name in ("FRESH", "WET", "COVER", "SWAMP", "MARSH", "SHORE", "LAVA", "MURK"):
             setattr(self, name.lower(), self.grid(name, np.uint8) / 255)
         self.bog = np.maximum(self.swamp, self.marsh)
-        self.sea = (self.h <= 0) & (self.fresh < .25) & (self.bog < .25)
+        self.sea = (self.h <= 0) & ((self.fresh < .25) | self.beyond()) & (self.bog < .25)
         gz, gx = np.gradient(self.h, self.dx)
         self.slope = np.hypot(gx, gz)
         self.dry = (self.h > .9) & (self.fresh < .12) & (self.bog < .25)
         self.plantable = self.dry & (self.slope < .95) & (self.h < 88) & (self.cone < .06)
         self.trees = self.points("trees", 4)
         self.rocks = self.points("rocks", 4)
+
+    def beyond(self):
+        """Off the mouths of the rivers their water floats on the sea and thins out: sea all the same."""
+        z, x = np.indices((N, N)) * self.dx + (self.dx - self.width) / 2
+        off = np.zeros((N, N), bool)
+        for u, v, a, b in self.info.get("mouths", []):
+            l = np.hypot(a - u, b - v)
+            off |= (((x - u) * (a - u) + (z - v) * (b - v)) / l > 0) & (np.hypot(x - u, z - v) < 330)
+        return off & (self.fresh < .97)
 
     def raw(self, name, kind):
         return np.fromfile(self.at / f"{name}.bin", kind)
@@ -148,6 +157,22 @@ def terrain(folder):
 
 
 # ---------- Rivers and rocks
+def plumes(w, fresh, fine):
+    """How far each river's water reaches out before the sea has thinned it to 1/e, in breadths of the river at its mouth."""
+    out = []
+    for course in w.info["rivers"]:
+        u, v, half = np.array(course).T[:3]
+        s = np.r_[0, np.cumsum(np.hypot(np.diff(u), np.diff(v)))]
+        at = np.arange(0, s[-1])
+        u, v, half = (np.interp(at, s, a) for a in (u, v, half))
+        c = fine(fresh, u, v) / 255
+        pure = np.flatnonzero(c > .97)
+        if not len(pure) or len(c) - pure[-1] < 40 or not w.sea[w.cell(u[-1:], v[-1:])][0]:
+            continue  # it joins another river, or never gets to the sea
+        out.append(min(2, c[pure[-1]:pure[-1] + 240].sum() / (2 * half[pure[-1]])))
+    return out
+
+
 def water_and_rocks(folder):
     w, out = World(folder), []
     h, fresh, murk = (w.raw(k, t).reshape(w.big, w.big).astype(float) for k, t in (("H", np.float32), ("FRESH", np.uint8), ("MURK", np.uint8)))
@@ -191,6 +216,8 @@ def water_and_rocks(folder):
             measure("rivers", SPREAD, "valley", "dz/ds = −(U/K)·A^−½", "両岸の土地も同じ形で下流へ低くなるか", np.mean(banks), 0, 1, error=se(banks)),
             measure("rivers", SPREAD, "width", "dQ/ds = 流入, w ∝ Q^½", "集まる水の量に見合った川幅か", corr(width, load), 0, 1),
             measure("rivers", SPREAD, "mud", "u·∂c/∂s = −λc + 供給", "濁りが流れで運ばれ、池で沈むか", corr(mud, model), 0, 1)]
+    reach = plumes(w, fresh, fine)
+    out.append(measure("rivers", SPREAD, "mouth", "u·∇c = D∇²c − c/T", f"川の水が海へ出てから 1/e に薄まるまでの距離は、川幅の何倍か(2倍以上で満点、0.25倍は線を引いたような境目。{len(reach)}本)", np.mean(reach), .25, 2, error=se(reach)))
 
     rng = np.random.default_rng(5)
     cliff = np.where((w.h > 1) & (w.shore > .16), np.clip((w.slope - .5) / .9, 0, 1), 0)

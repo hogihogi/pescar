@@ -314,3 +314,11 @@ export function allosaurBones() { // on its side, neck drawn back
 	for ( const s of [ 1, - 1 ] ) { long( B, [ 1.55, .12, s * .35 ], [ 1.85, .06, s * .66 ], .038 ); for ( let k = 0; k < 3; k ++ ) B.tube( [ [ 1.9 + k * .05, .05, s * ( .7 + k * .02 ), .016 ], [ 2.0 + k * .06, .06, s * ( .80 + k * .03 ), .012 ], [ 2.08 + k * .06, .02, s * ( .84 + k * .04 ), .002 ] ], 5, bone( .5 ), still ); }
 	return B.done();
 }
+/** A block of ice with broken faces, one unit from the middle to each side: p, n. */
+export function iceBlock() {
+	const R = rng( 4177 ), F = []; for ( let i = 0; i < 26; i ++ ) { const y = 1 - 2 * ( i + .5 ) / 26, a = i * 2.39996, q = Math.sqrt( 1 - y * y ); F.push( [ q * Math.cos( a ), y, q * Math.sin( a ), .74 + .24 * R() ] ); }
+	const at = d => { let r = 1.15; for ( const f of F ) { const c = d[ 0 ] * f[ 0 ] + d[ 1 ] * f[ 1 ] + d[ 2 ] * f[ 2 ]; if ( c > .05 ) r = Math.min( r, f[ 3 ] / c ); } return d.map( v => v * r ); }, P = [], N = [], M = 22;
+	const dir = ( i, j ) => { const t = Math.PI * i / M, a = Math.PI * 2 * j / ( 2 * M ); return at( [ Math.sin( t ) * Math.cos( a ), Math.cos( t ), Math.sin( t ) * Math.sin( a ) ] ); };
+	for ( let i = 0; i < M; i ++ ) for ( let j = 0; j < 2 * M; j ++ ) for ( const T of [ [ [ i, j ], [ i, j + 1 ], [ i + 1, j ] ], [ [ i, j + 1 ], [ i + 1, j + 1 ], [ i + 1, j ] ] ] ) { const [ a, b, c ] = T.map( q => dir( ...q ) ), u = b.map( ( v, k ) => v - a[ k ] ), w = c.map( ( v, k ) => v - a[ k ] ), n = [ u[ 1 ] * w[ 2 ] - u[ 2 ] * w[ 1 ], u[ 2 ] * w[ 0 ] - u[ 0 ] * w[ 2 ], u[ 0 ] * w[ 1 ] - u[ 1 ] * w[ 0 ] ], l = Math.hypot( ...n ); if ( l < 1e-9 ) continue; for ( const v of [ a, b, c ] ) { P.push( ...v ); N.push( ...n.map( q => q / l ) ); } }
+	return { p: new Float32Array( P ), n: new Float32Array( N ) };
+}

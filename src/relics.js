@@ -7,7 +7,7 @@ export const RELICS = [
 ];
 const BY = Object.fromEntries( RELICS.map( r => [ r.id, r ] ) ); export const relicOf = id => BY[ id ] ?? null;
 // Chance that the hook finds a relic, by the kind of water: they collect where water has dug deepest, and where the earth is open.
-export const FIND = { sea: .006, river: .006, pond: .006, marsh: .006, swamp: .006, plunge: .012, lava: .012 };
+export const FIND = { sea: .006, river: .006, pond: .006, marsh: .006, swamp: .006, plunge: .012, spring: .012, delta: .006, lava: .012 };
 /** The next relic: one that is not owned yet, or null when all of them are. */
 export function nextRelic( has, rnd = Math.random ) { const left = RELICS.filter( r => ! has( r.id ) ); return left.length ? left[ Math.min( left.length - 1, Math.floor( rnd() * left.length ) ) ] : null; }
 // The skies the disc can call up. t: degrees, so that it rains and does not snow, or the other way round.

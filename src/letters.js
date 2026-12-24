@@ -76,6 +76,6 @@ export const LETTERS = [
 ];
 const BY = Object.fromEntries( LETTERS.map( l => [ l.id, l ] ) ); export const letterOf = id => BY[ id ] ?? null;
 // Chance that the hook finds a bottle instead of a fish, by the kind of water: they drift on the sea, a few are washed up the rivers.
-export const DRIFT = { sea: .02, river: .008, pond: .005, marsh: .005, swamp: .005, plunge: .005, lava: 0 }, DEPTH = .18;
+export const DRIFT = { sea: .02, river: .008, pond: .005, marsh: .005, swamp: .005, plunge: .005, spring: .005, delta: .014, lava: 0 }, DEPTH = .18;
 /** The letter in the next bottle: one that has not been read yet, as long as there are any. */
 export function draw( has, rnd = Math.random ) { const deep = rnd() < DEPTH, left = LETTERS.filter( l => ! has( l.id ) ), own = left.filter( l => l.deep === deep ), pool = own.length ? own : left.length ? left : LETTERS.filter( l => l.deep === deep ); return pool[ Math.min( pool.length - 1, Math.floor( rnd() * pool.length ) ) ]; }

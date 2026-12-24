@@ -1,8 +1,10 @@
 // The world repeats every L metres in x and z, so it has no edge to find.
 import { rng, pnoise, smooth, lerp } from './rng.js';
-import { buildContinent, contY } from './continent.js';
+import { buildContinent, contY, freshAt } from './continent.js';
 export const L = 144, N = 384, NY = 116, V = L / N, Y0 = - 32.5;
-export const SUN = ( () => { const v = [ 0.36, 1, - 0.30 ], l = Math.hypot( ...v ); return v.map( c => c / l ); } )();
+export const SUN = ( () => { const h = 40 * Math.PI / 180, a = Math.atan2( - .30, .36 ); return [ Math.cos( h ) * Math.cos( a ), Math.sin( h ), Math.cos( h ) * Math.sin( a ) ]; } )(); // it stands 40 degrees high, always
+// Water bends its light: under the surface the rays come down more steeply, at 55 degrees. Everything that slants with the sun takes its height through here.
+export const SINK = Math.tan( Math.asin( Math.hypot( SUN[ 0 ], SUN[ 2 ] ) / 1.33 ) ) / ( Math.hypot( SUN[ 0 ], SUN[ 2 ] ) / SUN[ 1 ] ), slant = y => y < 0 ? y * SINK : y;
 export const wrapd = d => d - L * Math.round( d / L );
 const mod = i => { i = ( i | 0 ) % N; return i < 0 ? i + N : i; }; // whole numbers only
 export const den = new Float32Array( N * NY * N );
@@ -136,7 +138,8 @@ export function buildIsle( k ) {
 	VD[ k ] = D8; VT[ k ] = T; live = true; const m = buildTerrain( k ); live = false; forced = - 1; return m;
 }
 export const isleTop = k => VT[ k ];
-export function ground( x, z ) { const c = contY( x, z ), b = seabed( x, z ); return c > b ? c : b; }
+const inland = ( x, z, c ) => c > - 33 && freshAt( x, z ) > 242; // fresh water: the sea's reefs under it do not count ( gfx.js )
+export function ground( x, z ) { const c = contY( x, z ), b = seabed( x, z ); return c > b || inland( x, z, c ) ? c : b; }
 function seabed( x, z ) {
 	const gx = x / V, gz = z / V, i = Math.floor( gx ), k = Math.floor( gz ), fx = gx - i, fz = gz - k, bi = mod( i - BI ), bk = mod( k - BK );
 	if ( bi < BN - 1 && bk < BN - 1 ) { const T = VT[ isleFor( x, z ) ], o = bk * BN + bi; if ( T ) return ( T[ o ] * ( 1 - fx ) + T[ o + 1 ] * fx ) * ( 1 - fz ) + ( T[ o + BN ] * ( 1 - fx ) + T[ o + BN + 1 ] * fx ) * fz; }
@@ -151,7 +154,7 @@ export function sample( x, y, z ) {
 	else { a = mod( i ); b = mod( i + 1 ); const k0 = mod( k ) * NY, k1 = mod( k + 1 ) * NY; p = ( k0 + j ) * N; q = ( k0 + j + 1 ) * N; r = ( k1 + j ) * N; s = ( k1 + j + 1 ) * N; }
 	const c0 = ( F[ p + a ] * ( 1 - fx ) + F[ p + b ] * fx ) * ( 1 - fy ) + ( F[ q + a ] * ( 1 - fx ) + F[ q + b ] * fx ) * fy;
 	const c1 = ( F[ r + a ] * ( 1 - fx ) + F[ r + b ] * fx ) * ( 1 - fy ) + ( F[ s + a ] * ( 1 - fx ) + F[ s + b ] * fx ) * fy;
-	const d = ( c0 * ( 1 - fz ) + c1 * fz ) * m; if ( live || forced >= 0 || y > 125 ) return d; const c = contY( x, z ); return c < - 50 ? d : Math.max( d, Math.min( 6, ( c - y ) * .75 ) );
+	const d = ( c0 * ( 1 - fz ) + c1 * fz ) * m; if ( live || forced >= 0 || y > 125 ) return d; const c = contY( x, z ); return c < - 50 ? d : inland( x, z, c ) ? Math.max( - 6, Math.min( 6, ( c - y ) * .75 ) ) : Math.max( d, Math.min( 6, ( c - y ) * .75 ) );
 }
 // Rock in any of the islands: fish keep clear of all of them, so none is caught inside when the tile changes.
 export const blocked = ( x, y, z ) => { const i = mod( Math.round( x / V ) - BI ), k = mod( Math.round( z / V ) - BK ), j = Math.max( 0, Math.min( NY - 1, Math.round( ( y - Y0 ) / V ) ) ); return i < BN && k < BN ? union[ ( k * NY + j ) * BN + i ] / 255 * 12 - 6 : sample( x, y, z ); };
@@ -206,9 +209,9 @@ export function buildTerrain( isle = - 1 ) {
 }
 // Sun shadow: for each sun ray, the height of the highest thing that blocks it. Everything below is in shade.
 // One map for the repeating seabed, and a smaller one per island laid over it.
-export const SM = 768, SN = 448, SU = 427, SV = - 203;
+export const SM = 768, SN = 560, SU = 384, SV = - 252;
 const kx = SUN[ 0 ] / SUN[ 1 ], kz = SUN[ 2 ] / SUN[ 1 ], sc = SM / L, ms = a => { a = ( a | 0 ) % SM; return a < 0 ? a + SM : a; };
-const disc = ( x, y, z, r, f ) => { const u = ( x - kx * y ) * sc, v = ( z - kz * y ) * sc, q = r * sc; for ( let b = Math.floor( v - q ); b <= v + q; b ++ ) for ( let a = Math.floor( u - q ); a <= u + q; a ++ ) if ( Math.hypot( a + .5 - u, b + .5 - v ) <= q + .7 ) f( a, b, y ); };
+const disc = ( x, y, z, r, f ) => { const u = ( x - kx * slant( y ) ) * sc, v = ( z - kz * slant( y ) ) * sc, q = r * sc; for ( let b = Math.floor( v - q ); b <= v + q; b ++ ) for ( let a = Math.floor( u - q ); a <= u + q; a ++ ) if ( Math.hypot( a + .5 - u, b + .5 - v ) <= q + .7 ) f( a, b, y ); };
 const edge = ( get, put, i0, k0, n, skip ) => { for ( let k = k0; k < k0 + n; k ++ ) for ( let i = i0; i < i0 + n; i ++ ) { if ( skip && skip( i, k ) ) continue; for ( let j = NY - 2; j > 0; j -- ) { const a = get( i, j, k ); if ( a > 0 && ( get( i, j + 1, k ) <= 0 || get( i + 1, j, k ) <= 0 || get( i - 1, j, k ) <= 0 || get( i, j, k + 1 ) <= 0 || get( i, j, k - 1 ) <= 0 ) ) { const b = get( i, j + 1, k ); put( i * V, Y0 + ( j + ( b <= 0 ? a / ( a - b ) : .5 ) ) * V, k * V, V * .62 ); } } } };
 export function buildShadow() {
 	const h = new Float32Array( SM * SM ).fill( - 60 ), set = ( a, b, y ) => { const t = ms( b ) * SM + ms( a ); if ( h[ t ] < y ) h[ t ] = y; }, put = ( x, y, z, r ) => disc( x, y, z, r, set );

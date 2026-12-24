@@ -1,10 +1,11 @@
 // The chart of the whole world ( M ): every island, the continent with its rivers, springs and falls, and the clouds and rain drifting over them. Wheel or + / - to zoom, drag or arrow keys to move.
 import * as W from './world.js';
-import { CC, CW, CS, CP, TT, VOLCANOES, brooks, falls } from './continent.js';
+import { CC, CW, CS, CP, TT, MOUTH, VOLCANOES, brooks, falls } from './continent.js';
 import { ENDEMIC } from './shop.js';
 import { CLIMATES } from './weather.js';
 const $ = i => document.getElementById( i ), el = ( t, c, s ) => { const e = document.createElement( t ); if ( c ) e.className = c; if ( s ) e.textContent = s; return e; }, FONT = '"Segoe UI","Yu Gothic UI",system-ui,sans-serif';
 export const TINT = [ '#ffcf5c', '#6fb1ff', '#c9d6da', '#ff9a5c', '#7fe3c0', '#8ff0ff', '#ffffff' ];
+const CAVE = { x: CC[ 0 ] + MOUTH.u, z: CC[ 1 ] + MOUTH.v }; // the long cave, see grotto.js
 export function createAtlas( { cam, hut, stand, chart, weather, purse } ) {
 	const cv = $( 'world' ), c = cv.getContext( '2d', { alpha: false } ), sky = document.createElement( 'canvas' ), n = weather.M; sky.width = sky.height = n + 2; const sx = sky.getContext( '2d' ), im = sx.createImageData( n + 2, n + 2 );
 	let zoom = 1, cx = CC[ 0 ], cz = CC[ 1 ], P = 0, s = 1, due = 0, held = null, go = null, spots = [], moved = 0;
@@ -21,7 +22,7 @@ export function createAtlas( { cam, hut, stand, chart, weather, purse } ) {
 		for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) { const v = W.isleAt( i, j ), C = CLIMATES[ v ]; if ( ! C ) continue; const x = P / 2 + ( W.ISLE[ 0 ] + i * W.L - cx ) * s, y = P / 2 + ( W.ISLE[ 1 ] + j * W.L - cz ) * s; if ( zoom < 1.9 ) { c.beginPath(); c.arc( x, y, 3.4 * q, 0, 7 ); c.fillStyle = TINT[ v ]; c.strokeStyle = '#04202c'; c.lineWidth = 1.6 * q; c.stroke(); c.fill(); } else tag( C.name, x, y - 22 * s - 6 * q, 13, TINT[ v ] ); }
 		for ( const f of falls ) { const x = X( CC[ 0 ] + f.u ), y = Y( CC[ 1 ] + f.v ), r = 4.6 * q; c.fillStyle = '#eafcff'; c.strokeStyle = '#04202c'; c.lineWidth = 2 * q; c.beginPath(); c.moveTo( x, y - r * 1.5 ); c.bezierCurveTo( x + r * 1.5, y + r * .3, x + r * .8, y + r * 1.3, x, y + r * 1.3 ); c.bezierCurveTo( x - r * .8, y + r * 1.3, x - r * 1.5, y + r * .3, x, y - r * 1.5 ); c.stroke(); c.fill(); if ( zoom > 1.5 ) tag( `滝 ${ Math.round( f.y ) }m`, x, y + 20 * q, 12 ); }
 		for ( const V of VOLCANOES ) tag( '火山', X( CC[ 0 ] + V.u ), Y( CC[ 1 ] + V.v ), 12, '#ffb27a' ); tag( '大陸', X( CC[ 0 ] ), Y( CC[ 1 ] ), 18 );
-		for ( const [ p, name, colour, dy ] of [ [ hut, 'hombre', '#ffcf5c', - 11 ], [ stand, 'mujer', '#ff8d7a', 21 ] ] ) { const x = X( p.x ), y = Y( p.z ); c.beginPath(); c.arc( x, y, 5 * q, 0, 7 ); c.fillStyle = colour; c.strokeStyle = '#04202c'; c.lineWidth = 2.4 * q; c.stroke(); c.fill(); if ( zoom > 5 ) tag( name, x, y + dy * q, 13, colour ); } if ( zoom <= 5 ) tag( 'hombreとmujer', X( hut.x ), Y( hut.z ) + 27 * q, 13, '#ffcf5c' );
+		for ( const [ p, name, colour, dy ] of [ [ hut, 'hombre', '#ffcf5c', - 11 ], [ stand, 'mujer', '#ff8d7a', 21 ], [ CAVE, '洞窟', '#e79bff', - 11 ] ] ) { const x = X( p.x ), y = Y( p.z ); c.beginPath(); c.arc( x, y, 5 * q, 0, 7 ); c.fillStyle = colour; c.strokeStyle = '#04202c'; c.lineWidth = 2.4 * q; c.stroke(); c.fill(); if ( zoom > 5 ) tag( name, x, y + dy * q, 13, colour ); } if ( zoom <= 5 ) tag( 'hombreとmujer', X( hut.x ), Y( hut.z ) + 27 * q, 13, '#ffcf5c' );
 		{ const e = cam.matrixWorld.elements, x = X( cam.position.x ), y = Y( cam.position.z ); c.save(); c.translate( x, y ); c.rotate( Math.atan2( - e[ 8 ], e[ 10 ] ) ); c.scale( q, q ); c.fillStyle = '#ff5a48'; c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.beginPath(); c.moveTo( 0, - 12 ); c.lineTo( 8.5, 10 ); c.lineTo( 0, 5 ); c.lineTo( - 8.5, 10 ); c.closePath(); c.stroke(); c.fill(); c.restore(); }
 	};
 	const look = ( f, px = P / 2, py = P / 2 ) => { const z = Math.max( 1, Math.min( 14, zoom * f ) ), t = P / TT * z, wx = cx + ( px - P / 2 ) / s, wz = cz + ( py - P / 2 ) / s; cx = near( wx - ( px - P / 2 ) / t, CC[ 0 ] ); cz = near( wz - ( py - P / 2 ) / t, CC[ 1 ] ); zoom = z; if ( zoom === 1 ) { cx = CC[ 0 ]; cz = CC[ 1 ]; } paint(); }, shift = ( dx, dy ) => { if ( zoom === 1 ) return; cx = near( cx - dx / s, CC[ 0 ] ); cz = near( cz - dy / s, CC[ 1 ] ); paint(); };
