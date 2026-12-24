@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import * as G from './gfx.js';
 import { CC, TT } from './continent.js';
-import { buildGrotto, hold, locate, place, BLIND, END, MACHINE, ROOM, STAND, WELL } from './grotto.js';
+import { buildGrotto, hold, locate, place, sees, GATE, END, MACHINE, ROOM, STAND, WELL } from './grotto.js';
 import { FACE, NAME, artSheet, barShape, buildMachine, coinShape, faceSheet, markSheet, stripSheet } from './machine.js';
 import { BELL, BIG, CHERRY, CLOWN, GRAPE, MARKS, PAY, REPLAY, STOPS, TURN, at as markAt, hits, openSlot } from './slot.js';
 import { BAR, LEND, yen } from './shop.js';
@@ -79,9 +79,10 @@ export function createParlour( { add, cam, purse, view, say = () => {} } ) {
 	let showAll = true; const o2 = [ 0, 0 ];
 	const board = () => { dirty = false; face.draw( { big: tally.big, reg: tally.reg, games: tally.games, medals: shown, paid: pay, left: m.left } ); faceT.needsUpdate = true; if ( ! playing ) return; panel = min( .6, ( $( 'slot' ).offsetHeight + 24 ) / innerHeight ); $( 'slmed' ).textContent = `${ shown }枚`; $( 'slyen' ).textContent = yen( purse.money ); $( 'slpay' ).textContent = m.left ? `残り${ m.left }ゲーム` : pay ? `+${ pay }枚` : '';
 		$( 'slstat' ).textContent = `BIG ${ tally.big }回　REG ${ tally.reg }回　前回の当たりから${ tally.games }ゲーム`; $( 'slQ' ).disabled = m.turning || purse.money < LEND.yen; $( 'slW' ).disabled = m.turning || ! m.ready; [ 'slA', 'slS', 'slD' ].forEach( ( b, i ) => { $( b ).disabled = ! m.turning || m.P[ i ] >= 0; } ); $( 'slE' ).setAttribute( 'aria-pressed', help ); $( 'slF' ).setAttribute( 'aria-pressed', auto ); $( 'slWn' ).textContent = m.left ? 'レバー（2枚）' : m.free ? 'レバー（無料）' : 'レバー（3枚）'; };
+	const frame = new THREE.Frustum(), sight = new THREE.Matrix4(), ball = new THREE.Sphere(), gate = () => { cam.updateMatrixWorld(); frame.setFromProjectionMatrix( sight.multiplyMatrices( cam.projectionMatrix, cam.matrixWorldInverse ), cam.coordinateSystem ); ball.center.set( tile[ 0 ] + GATE[ 0 ], GATE[ 2 ], tile[ 1 ] + GATE[ 1 ] ); ball.radius = GATE[ 3 ]; return frame.intersectsSphere( ball ); }; // is the mouth in the picture?
 	const update = ( dt, time ) => {
 		const p = cam.position; tile[ 0 ] = CC[ 0 ] + TT * Math.round( ( p.x - CC[ 0 ] ) / TT ); tile[ 1 ] = CC[ 1 ] + TT * Math.round( ( p.z - CC[ 1 ] ) / TT ); const u = p.x - tile[ 0 ], v = p.z - tile[ 1 ], far = hypot( u - 150, v - 180 ); if ( ! playing ) { const q = { x: p.x, y: p.y, z: p.z }; depth = far < 95 ? hold( q, o2 ) : - 1; }
-		const deep = depth > BLIND; cam.layers.set( deep ? 1 : 0 ); if ( ! deep ) cam.layers.enable( 1 ); G.uGrot.value.x = smooth( - .5, 3.5, depth ); rock.visible = showAll || far < 640; const inside = showAll || depth >= 0; worms.visible = showAll || depth > 0 && depth < 66; for ( const o of [ ...parts, shaft, coins.mesh ] ) o.visible = showAll || depth > 44; haze.visible = showAll || depth > 56; pillar.visible = showAll || G.uGrot.value.z > .004; glints.visible = showAll || glintAt.live( dt ); if ( ! inside && ! playing ) { near = ''; return; }
+		const deep = depth >= 9 && ( ! sees( depth, u, v ) || ! gate() ); /* nothing of the outside in the picture: draw only the cave */ cam.layers.set( deep ? 1 : 0 ); if ( ! deep ) cam.layers.enable( 1 ); G.uGrot.value.x = smooth( - .5, 3.5, depth ); rock.visible = showAll || far < 640; const inside = showAll || depth >= 0; worms.visible = showAll || depth > 0 && depth < 66; for ( const o of [ ...parts, shaft, coins.mesh ] ) o.visible = showAll || depth > 44; haze.visible = showAll || depth > 56; pillar.visible = showAll || G.uGrot.value.z > .004; glints.visible = showAll || glintAt.live( dt ); if ( ! inside && ! playing ) { near = ''; return; }
 		const [ lx, lz ] = toLocal( u, v ), wl = hypot( u - WELL.u, v - WELL.v ); near = depth < 0 ? '' : lz > 0 && lz < 2.7 && abs( lx ) < 1.15 ? 'machine' : wl < WELL.rim + 1.25 ? 'well' : '';
 		if ( depth > 40 || playing ) { fall( dt ); wellStep( dt ); }
 		// Reels

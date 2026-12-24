@@ -2,8 +2,8 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import * as G from './gfx.js';
-import { L, TAB } from './world.js';
-const SPAN = L * TAB, all = []; // everybody on the beach: with two of them in reach, the one you face and who is closer is the one you talk to
+import { TT } from './continent.js';
+const SPAN = TT, all = []; // everybody on the beach: with two of them in reach, the one you face and who is closer is the one you talk to
 export function createPerson( { add, cam, at, m } ) {
 	const uAt = uniform( new THREE.Vector4( at.x, at.y, at.z, at.yaw ) ), uPose = uniform( new THREE.Vector3() ), g = new THREE.BufferGeometry(); for ( const [ k, a, n ] of [ [ 'position', m.p, 3 ], [ 'normal', m.n, 3 ], [ 'col', m.c, 4 ], [ 'aux', m.a, 4 ] ] ) g.setAttribute( k, new THREE.BufferAttribute( a, n ) ); g.setIndex( new THREE.BufferAttribute( m.i, 1 ) );
 	const mesh = add( g, G.hombreMaterial( uAt, uPose ) ); let wave = 0, seen = false; const me = { mesh, within: false, pull: 1e9, far: 1e9, get near() { if ( ! this.within ) return false; for ( let i = 0; i < all.length; i ++ ) if ( all[ i ] !== this && all[ i ].within && all[ i ].pull < this.pull ) return false; return true; }, update( dt, time ) {

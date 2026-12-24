@@ -184,7 +184,7 @@ def plume(folder):
     seen, held = w.murk * np.where(w.sea, 1, w.fresh), ~w.sea  # the sea shows its mud wherever it is
     vx, vz, mouth, z = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N)), np.indices((N, N)) * w.dx - w.width / 2
     for c in w.info["rivers"]:
-        c = np.array(c)[:, :2]
+        c, half = np.array(c)[:, :2], np.array(c)[:, 2]
         wet = np.flatnonzero(~w.sea[w.cell(c[:, 0], c[:, 1])])
         e = wet[-1] if len(wet) else 0
         if e < 2 or e >= len(c) - 1 or max(abs(c[e])) > w.width / 2 - 60:
@@ -193,7 +193,7 @@ def plume(folder):
         d = d / np.hypot(*d)
         far = np.hypot(z[1] - c[e, 0], z[0] - c[e, 1])
         vx += .3 * d[0] * np.exp(-far / 80); vz += .3 * d[1] * np.exp(-far / 80)
-        mouth[far < 14] = 1
+        mouth[far < max(14, half[e])] = 1  # as wide as the river is where it meets the sea
     wind = np.array(w.info["wind"]) / np.hypot(*w.info["wind"])
     held &= mouth == 0
     source, lam, D = mouth > 0, .3 / 160, 2.

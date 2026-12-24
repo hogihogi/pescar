@@ -1,9 +1,10 @@
 // Driftwood you can bump into, climb and fish from. Each log is a row of circles along its bent trunk, repeated with the sea's tiles.
-import { L, LOGS } from './world.js';
+import { L, LOGS, aground } from './world.js';
 import { uRide } from './gfx.js';
+import { tideAt } from './tide.js';
 export const EYE = 1.55;
 const NS = 40, floor = Math.floor, sqrt = Math.sqrt;
-export function createWood( { spines, contY } ) { // spines: per log, [ height, sideways, radius ] at 41 places along it
+export function createWood( { spines } ) { // spines: per log, [ height, sideways, radius ] at 41 places along it
 	const all = LOGS.map( ( g, i ) => ( { ...g, c: Math.cos( g.yaw ), s: Math.sin( g.yaw ), S: spines[ i ] } ) ), hit = { log: null, x: 0, z: 0, off: 0, along: 0, y: 0, r: 0, top: 0 };
 	const bob = ( g, t ) => Math.sin( t * .5 + g.x ) * .10 + Math.sin( t * .83 + g.z ) * .06; // the same as in the shader
 	let dip = 0, dv = 0, on = false, lx = 1e6, lz = 1e6;
@@ -11,8 +12,8 @@ export function createWood( { spines, contY } ) { // spines: per log, [ height, 
 	const find = ( x, z, m, t ) => {
 		for ( let i = 0; i < all.length; i ++ ) { const g = all[ i ], ox = L * floor( ( x - g.x ) / L + .5 ), oz = L * floor( ( z - g.z ) / L + .5 ), dx = x - g.x - ox, dz = z - g.z - oz, h = g.len / 2 + m; if ( dx * dx + dz * dz > h * h ) continue;
 			const a = dx * g.c - dz * g.s, b = dx * g.s + dz * g.c; if ( Math.abs( a ) > h ) continue; const f = Math.max( 0, Math.min( .9999, a / g.len + .5 ) ) * NS, k = floor( f ), u = f - k, S = g.S, o = k * 3, py = S[ o ] + ( S[ o + 3 ] - S[ o ] ) * u, pz = S[ o + 1 ] + ( S[ o + 4 ] - S[ o + 1 ] ) * u, r = S[ o + 2 ] + ( S[ o + 5 ] - S[ o + 2 ] ) * u, off = b - pz;
-			if ( Math.abs( off ) > r + m || contY( g.x + ox, g.z + oz ) > - 9 ) continue; // no logs over shallow ground, as in the shader
-			hit.log = g; hit.x = g.x + ox; hit.z = g.z + oz; hit.off = off; hit.along = a; hit.r = r; hit.y = g.y + py + bob( g, t ) - ( hit.x === lx && hit.z === lz ? dip : 0 ); hit.top = hit.y + sqrt( Math.max( r * r - off * off, r * r * .30 ) ); return hit; }
+			if ( Math.abs( off ) > r + m || aground( g.x + ox, g.z + oz ) ) continue; // no logs over shallow ground, as in the shader
+			hit.log = g; hit.x = g.x + ox; hit.z = g.z + oz; hit.off = off; hit.along = a; hit.r = r; hit.y = g.y + py + bob( g, t ) + tideAt( hit.x, hit.z ) - ( hit.x === lx && hit.z === lz ? dip : 0 ); hit.top = hit.y + sqrt( Math.max( r * r - off * off, r * r * .30 ) ); return hit; }
 		return null;
 	};
 	return { all, bob, find, get on() { return on; },

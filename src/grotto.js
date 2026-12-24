@@ -50,6 +50,9 @@ export function hold( pos, o ) {
 }
 /** From here on the mouth is out of sight, and with it all that lies outside. */
 export const BLIND = 40;
+/** Can any of the mouth be seen from here, t metres in? Straight lines to all its breadth; the walls count as .7 m wider than they are, for the hollows in them. */
+export const sees = ( t, u, v ) => { if ( t < 9 ) return true; if ( t > BLIND ) return false; for ( let q = - 2.4; q <= 2.41; q += .4 ) { const [ a, b ] = place( - .5, q ), n = ceil( hypot( a - u, b - v ) / .4 ); let hint = - 1, i = 1; for ( ; i < n; i ++ ) { const f = i / n, l = locate( u + ( a - u ) * f, v + ( b - v ) * f, hint ); hint = l[ 2 ]; if ( abs( l[ 1 ] ) > half( l[ 0 ] ) + .7 ) break; } if ( i >= n ) return true; } return false; };
+export const GATE = [ ...plan( 1.5, 0 ), MOUTH.floor + 1.8, 6 ]; // a ball round the mouth: u, v, height, radius
 
 // ---- Dripstone: what stands on the floor also stands in the way. [ u, v, radius, height ]
 const STUBS = []; { const R = rng( 9203 ); for ( let n = 0, k = 0; n < 34 && k < 4000; k ++ ) { const t = R.range( 13, ROOM.t + 6 ), h = half( t ), s = R() < .5 ? - 1 : 1, w = s * h * ( t > ROOM.t - 6 ? R.range( .60, .86 ) : R.range( .74, .92 ) ), [ u, v ] = place( t, w ), r = R.range( .10, .30 ) * min( 1.5, h / 2.4 ); if ( h < 2 || h - abs( w ) + r > h - .78 || STUBS.some( q => hypot( q[ 0 ] - u, q[ 1 ] - v ) < .5 ) ) continue; if ( hypot( u - WELL.u, v - WELL.v ) < 2.4 || hypot( u - MACHINE.u, v - MACHINE.v ) < 2.6 ) continue; n ++; STUBS.push( [ u, v, r, r * R.range( 3, t > ROOM.t - 6 ? 13 : 7.5 ) ] ); } }

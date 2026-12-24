@@ -33,7 +33,7 @@ def haunts():
     for q in re.findall(r"\[ '(\w+)', (.*?) \]", row):
         a = [float(x.replace(" ", "")) for x in q[1].split(",")]
         if q[0] != "allosaurus":
-            out.append((a[2], a[3], a[0] + a[1], a[4]))
+            out.append((a[2], a[3], a[0] + a[1], 190))  # they graze some 190 m around
     return out
 
 

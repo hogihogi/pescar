@@ -456,7 +456,13 @@ def plants_react(folder):
     r, c = w.cell(tall[:, 0], tall[:, 1])
     rng = np.random.default_rng(21)
     out.append(measure("plants", REACT, "rivals", "∂nᵢ/∂t = D∇²nᵢ + nᵢ(1 − nᵢ − cΣnⱼ)", "樹種どうしが競争で棲み分けているか(隣の木が同じ種である割合)", same(kind), same(rng.permutation(kind)), same(held[r // 2, c // 2])))
-    out.append(measure("plants", REACT, "shifting", "∂ρ/∂t ≠ 0", "分布が時間とともに移り変わるか(植物の位置は起動時に決まり、動かない)", 0, 0, 1))
+    bare = w.at / "grazed.bin"
+    if bare.exists():  # the share of the low plants missing after one, two and three hours; what stands is the undergrowth without it
+        stands = [w.cover * np.kron(1 - g, np.ones((N // 128,) * 2)) for g in np.fromfile(bare, np.float32).reshape(3, 128, 128)]
+        turned, note = np.abs(stands[2] - stands[0]).sum() / stands[0].sum(), "分布が時間とともに移り変わるか(2時間のうちに食べられた、または生え戻った下草の割合。木の位置は動かない)"
+    else:
+        turned, note = 0, "分布が時間とともに移り変わるか(植物の位置は起動時に決まり、動かない)"
+    out.append(measure("plants", REACT, "shifting", "∂ρ/∂t ≠ 0", note, turned, 0, 1))
     v = model[0] / model[0].max()
     side_by_side("patterns.png", [shade(w, w.cover, 1), np.repeat(np.repeat(np.uint8(235 - 200 * v)[:, :, None], 3, 2), N // SIDE, 0).repeat(N // SIDE, 1)])
     return out
@@ -541,12 +547,14 @@ def animals(folder):
     model, humped, plain, spread = turing()
     def even(p, land):
         return cKDTree(p).query(p, 2)[0][:, 1].mean() / (.5 * np.sqrt(land / len(p)))
-    mid = np.array([walk[0][herd == q].mean(0) for q in range(herd.max() + 1)])
+    # Grazing herds only, for hunters keep near their prey; and all through the three hours, not just where they were put.
+    grazers = [q for q in range(herd.max() + 1) if kind[herd == q][0] != 2]
+    mids = np.stack([walk[::60, herd == q].mean(1) for q in grazers], 1)
     size = calm.sum() * w.dx ** 2
-    lots = [even(np.stack(among(calm, len(mid), rng), 1) * w.dx, size) for _ in range(300)]
+    lots = [even(np.stack(among(calm, len(grazers), rng), 1) * w.dx, size) for _ in range(300)]
     dots = blur(model[1], 1)
     spots = np.argwhere((dots == ndimage.maximum_filter(dots, 5, mode="wrap")) & (dots > dots.mean()))
-    out.append(measure("animals", REACT, "spacing", "チューリング斑点の間隔", "群れどうしが一定の間隔で散らばっているか", even(mid, size), np.mean(lots), even(spots, SIDE ** 2), error=float(np.std(lots))))
+    out.append(measure("animals", REACT, "spacing", "チューリング斑点の間隔", "草食の群れどうしが、3時間を通して一定の間隔で散らばっているか", np.mean([even(m, size) for m in mids]), np.mean(lots), even(spots, SIDE ** 2), error=float(np.std([even(m, size) for m in mids]) / np.sqrt(len(mids) / 6))))
     moved = np.hypot(*(walk[int(len(walk) * .8):] - walk[0]).transpose(2, 0, 1)).max(0) > 40
     out.append(measure("animals", REACT, "shifting", "∂ρ/∂t ≠ 0", "分布が時間とともに移り変わるか(3時間で40 m以上移った個体の割合)", moved.mean(), 0, 1))
     noise = [repeats(blur(rng.normal(size=(SIDE, SIDE)), 5)) for _ in range(40)]  # the same reading of plain noise and of the solutions
@@ -656,7 +664,7 @@ def report(world, label, found, seconds, before=None, extra=(), tests=()):
     for q in (q for q in found if q["model"] != CARRY):
         points = "判別不能" if q["score"] is None else f"{q['score']}" + (f" ± {q['error']}" if q["error"] else "")
         lines.append(f"| {GROUPS[q['group']]} | {q['equation']} | {q['note']} | {q['seen']:.3f} | {q['zero']:.3f} | {q['full']:.3f} | {points} |" + (f" {'―' if (v := old.get((q['group'], q['model'], q['key']))) is None else v} |" if before else ""))
-    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 2026-12-24 に測り方を8か所直しました。山の勾配:火山と山地は隆起の速さが違うので、別々に当てはめます。川の濁り:小川は別の澄んだ水で描かれるので数えません。恐竜の足取り:1時間分ではなく3時間分を読みます。川幅と川底:集まる水の量を、海中を除き、川幅のなかの本流で読みます。川幅と水量:川は下流へ向かって水を失わないので、途中で減った読み取り値は上流の値で補います。植物の湿り気:小川も水面に数えます。魚の模様:モデルの地色ではなく、図鑑の200種に実際に描かれる模様を読みます。岩の筋:散った石は、比べる配置でもいちばん近い巨岩のものとして数えます。それより前の記録とは点を直接比べられません。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 陸と山の起伏、川すじ、植物、海岸の岩、川の石は、この採点と同じ方程式(隆起と浸食、移流のあるFisher–KPP、反応拡散、競争、拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *(transport_lines(carried) if carried else []), *extra,
+    lines += ["", "- 「判別不能」は、規則のない配置と方程式の解の差が偶然のばらつきに埋もれたか、誤差が50点を超えた項目です。平均には入れていません。", "- 「±」は標本数から見積もった標準誤差です。", "- 2026-12-24 に測り方を11か所直しました。山の勾配:火山と山地は隆起の速さが違うので、別々に当てはめます。川の濁り:小川は別の澄んだ水で描かれるので数えません。恐竜の足取り:1時間分ではなく3時間分を読みます。川幅と川底:集まる水の量を、海中を除き、川幅のなかの本流で読みます。川幅と水量:川は下流へ向かって水を失わないので、途中で減った読み取り値は上流の値で補います。植物の湿り気:小川も水面に数えます。魚の模様:モデルの地色ではなく、図鑑の200種に実際に描かれる模様を読みます。岩の筋:散った石は、比べる配置でもいちばん近い巨岩のものとして数えます。群れの間隔:開始直後の1回ではなく3時間の平均を読みます。肉食恐竜は獲物に近づくものなので、草食の群れだけを数えます。海に出た濁り:川の出口を、どの川も半径14 mの点とするのをやめ、海に出る所の川幅で扱います。植物の移り変わり:動かないものとして0点に固定していたのをやめ、恐竜に食べられて減り、また生え戻る下草の量を読みます。それより前の記録とは点を直接比べられません。", "- 海中のサンゴ礁と魚の群れは採点していません。陸、海岸、淡水が対象です。", "- 川底、両岸、川幅、濁りの項目は、水を集める川だけで測っています。三角州の分流は水を配る側なので、この式の対象外です。", "- 陸と山の起伏、川すじ、植物、海岸の岩、川の石は、この採点と同じ方程式(隆起と浸食、移流のあるFisher–KPP、反応拡散、競争、拡散、破砕、Sternberg、円磨、Shields、石の種類の運搬)を規則にして置いています。その項目の高い点は「規則どおりに置けた」ことの確認であり、自然らしさの独立した証拠ではありません。", "", *(transport_lines(carried) if carried else []), *extra,
               *(["## 解き方の照合", "", "採点の前に毎回、計算を厳密解と照らし合わせています。1つでも外れると採点は止まります。", "", "| 照合したこと | 計算 | 正解 |", "|---|---:|---:|", *[f"| {what} | {seen:.4f} | {true:.4f} |" for what, seen, true, _ in tests], ""] if tests else []),
               "## 図", "", "![地形](terrain.png)", "", "左: 規則のない地形(0点)、中央: この世界、右: 浸食と堆積の方程式を解いた地形(100点)", "", "![岩と石](stones.png)", "", "左: この世界の海岸の岩(赤)と川の石(青)、右: 同じ数の岩を、崩れた岩場から拡散させた配置。円の大きさは岩の大きさ(見やすいよう拡大)", "", "![植物](plants.png)", "", "左: 樹木の密度、右: 拡散+風+増殖の方程式の解", "", "![模様](patterns.png)", "", "左: 下草の模様、右: 反応拡散が作る縞(Gray–Scott)", ""]
     (HERE / "SCORES.md").write_text("\n".join(lines))

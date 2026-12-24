@@ -7,7 +7,7 @@
 import * as G from './gfx.js';
 import { CC, CW, TT, contY } from './continent.js';
 import { RAIN } from './headwaters.js';
-import { L, ISLE, TAB, isleAt, tileOf } from './world.js';
+import { nearest, settle, kindOf } from './isles.js';
 import { smooth } from './rng.js';
 export const CLIMATES = [
 	{ name: '常夏島', note: '一年じゅう晴れて暑い', wet: .92, lift: .04, t: 30, fog: 0, wind: .8 },
@@ -17,15 +17,16 @@ export const CLIMATES = [
 	{ name: '風吹島', note: '風が強く、天気が変わりやすい', wet: 1.14, lift: .55, t: 21, fog: 0, wind: 2.6 },
 	{ name: '凪の環礁', note: 'おだやかで、ときどき通り雨', wet: 1.04, lift: .35, t: 28, fog: 0, wind: .3 },
 	{ name: '雪待島', note: '冷たい海に浮かぶ、雪の降る島', wet: 1.20, lift: .70, t: - 2, fog: .16, wind: 1.1 },
-], LANDMASS = { name: '大陸', note: '風上の山に雨が多く、泉と川を養う', t: 23, fog: 0, wind: 1 };
+], OPEN = { name: '外洋', note: '島から遠い海。よく晴れて、うねりが長い', t: 24, fog: 0, wind: 1.15 }, LANDMASS = { name: '大陸', note: '風上の山に雨が多く、泉と川を養う', t: 23, fog: 0, wind: 1 };
+const REACH = 130; // so far from its shore an island has its own weather, metres
 const M = 40, NN = M * M, DX = TT / M, WX = .8 * .22, WZ = .6 * .22, D = 3, STEP = .5, TC = 18, TP = 45, TG = 110, FULL = .36, SPENT = .07, FADE = .6, REST = 160, CHILL = 1.15;
 export const AIR = { wind: [ WX, WZ ], spread: D, rest: REST, rain: TP, rise: 260 };
 const wrap = v => ( v % M + M ) % M;
 export function createWeather( { cam } ) {
 	const f = () => new Float32Array( NN ), q = f(), c = f(), q2 = f(), c2 = f(), rain = f(), wetness = f(), cap = f(), dry = f(), land = f(), wetHere = f(), capHere = f(), dryHere = f(), landHere = f(), cool = f(), cool2 = f(), fall = new Uint8Array( NN ), kind = new Int8Array( NN ), X0 = CC[ 0 ] - TT / 2, Z0 = CC[ 1 ] - TT / 2;
-	let sea = 0, ground = 0, part = 0; const seaCells = [];
-	for ( let k = 0; k < M; k ++ ) for ( let i = 0; i < M; i ++ ) { const o = k * M + i, x = X0 + ( i + .5 ) * DX, z = Z0 + ( k + .5 ) * DX, u = x - CC[ 0 ], v = z - CC[ 1 ], a = Math.floor( ( u + CW / 2 ) / CW * 32 ), b = Math.floor( ( v + CW / 2 ) / CW * 32 ), y = contY( x, z ), tile = isleAt( tileOf( x, 0 ), tileOf( z, 1 ) ), C = CLIMATES[ tile ];
-		let lift = .06, w = .95; kind[ o ] = - 1; if ( y > - 4 ) { land[ o ] = 1; kind[ o ] = 100; w = .99; lift = Math.max( 0, Math.min( .8, ( RAIN[ b * 32 + a ] - .92 ) * .85 ) ); } else if ( C && Math.hypot( u, v ) > 760 ) { kind[ o ] = tile; const dx = x - ISLE[ 0 ], dz = z - ISLE[ 1 ], e = Math.hypot( dx - L * Math.round( dx / L ), dz - L * Math.round( dz / L ) ), m = smooth( 92, 40, e ); lift += ( C.lift - lift ) * m; w += ( C.wet - w ) * m; }
+	settle(); let sea = 0, ground = 0, part = 0; const seaCells = [];
+	for ( let k = 0; k < M; k ++ ) for ( let i = 0; i < M; i ++ ) { const o = k * M + i, x = X0 + ( i + .5 ) * DX, z = Z0 + ( k + .5 ) * DX, u = x - CC[ 0 ], v = z - CC[ 1 ], a = Math.floor( ( u + CW / 2 ) / CW * 32 ), b = Math.floor( ( v + CW / 2 ) / CW * 32 ), y = contY( x, z ), shore = nearest( x, z ), tile = shore.shore < REACH ? kindOf( shore.i ) : - 1, C = CLIMATES[ tile ];
+		let lift = .06, w = .95; kind[ o ] = - 1; if ( y > - 4 ) { land[ o ] = 1; kind[ o ] = 100; w = .99; lift = Math.max( 0, Math.min( .8, ( RAIN[ b * 32 + a ] - .92 ) * .85 ) ); } else if ( C && Math.hypot( u, v ) > 760 ) { kind[ o ] = tile; const m = smooth( REACH, 30, shore.shore ); lift += ( C.lift - lift ) * m; w += ( C.wet - w ) * m; }
 		wetness[ o ] = w; cap[ o ] = 1 - .42 * lift; q[ o ] = Math.min( cap[ o ], w ) * .97; c[ o ] = FULL * ( ( o * .618034 ) % 1 ) * smooth( .02, .14, w - cap[ o ] ); dry[ o ] = land[ o ] ? .8 : 1; if ( ! land[ o ] ) seaCells.push( o ); }
 	// The cells drift with the wind, and the ground passes beneath them: so the air carries its water and its cold along whole, however coarse the cells are. Handing them on from cell to cell instead would smear them out three times as fast as D does. drift: how far they have come.
 	let gone = 0; const drift = [ 0, 0 ], beneath = () => { const a = drift[ 0 ] / DX, b = drift[ 1 ] / DX, i0 = Math.floor( a ), k0 = Math.floor( b ), s = a - i0, t = b - k0, w0 = ( 1 - s ) * ( 1 - t ), w1 = s * ( 1 - t ), w2 = ( 1 - s ) * t, w3 = s * t; for ( let k = 0, o = 0; k < M; k ++ ) { const r = wrap( k + k0 ) * M, r1 = wrap( k + k0 + 1 ) * M; for ( let i = 0; i < M; i ++, o ++ ) { const e = wrap( i + i0 ), e1 = e + 1 === M ? 0 : e + 1, p = r + e, p1 = r + e1, p2 = r1 + e, p3 = r1 + e1; wetHere[ o ] = wetness[ p ] * w0 + wetness[ p1 ] * w1 + wetness[ p2 ] * w2 + wetness[ p3 ] * w3; capHere[ o ] = cap[ p ] * w0 + cap[ p1 ] * w1 + cap[ p2 ] * w2 + cap[ p3 ] * w3; dryHere[ o ] = dry[ p ] * w0 + dry[ p1 ] * w1 + dry[ p2 ] * w2 + dry[ p3 ] * w3; landHere[ o ] = land[ p ] * w0 + land[ p1 ] * w1 + land[ p2 ] * w2 + land[ p3 ] * w3; } } };
@@ -36,13 +37,13 @@ export function createWeather( { cam } ) {
 	for ( let i = 0; i < 3000; i ++ ) step(); const usual = ground; // some twenty-five minutes have passed before anybody looks
 	const at = ( A, x, z ) => { const a = wrap( ( x - X0 - drift[ 0 ] ) / DX - .5 ), b = wrap( ( z - Z0 - drift[ 1 ] ) / DX - .5 ), i = Math.floor( a ), k = Math.floor( b ), s = a - i, t = b - k, i1 = i + 1 === M ? 0 : i + 1, k1 = k + 1 === M ? 0 : k + 1; return ( A[ k * M + i ] * ( 1 - s ) + A[ k * M + i1 ] * s ) * ( 1 - t ) + ( A[ k1 * M + i ] * ( 1 - s ) + A[ k1 * M + i1 ] * s ) * t; };
 	// How warm it is over the sea: every island warms or cools the air above it, the wind carries that off to leeward, it spreads, and the sea takes it back to its own temperature. v.grad T = D lap T - ( T - Ts ) / tr, at rest, on cells of 12 m.
-	const HN = 160, HX = TT / HN, heat = new Float32Array( HN * HN ); { const held = new Uint8Array( HN * HN ), d = D / HX / HX, x = WX / HX, z = WZ / HX, a = 1 / REST + 4 * d + x + z; for ( let k = 0, o = 0; k < HN; k ++ ) for ( let i = 0; i < HN; i ++, o ++ ) { const X = X0 + ( i + .5 ) * HX, Z = Z0 + ( k + .5 ) * HX, C = CLIMATES[ isleAt( tileOf( X, 0 ), tileOf( Z, 1 ) ) ]; if ( Math.hypot( X - CC[ 0 ], Z - CC[ 1 ] ) < 800 && contY( X, Z ) > - 6 ) held[ o ] = contY( X, Z ) > 0 ? 1 : 0; else if ( C ) { const e = X - ISLE[ 0 ], f = Z - ISLE[ 1 ]; if ( Math.hypot( e - L * Math.round( e / L ), f - L * Math.round( f / L ) ) < 40 ) { held[ o ] = 1; heat[ o ] = C.t - LANDMASS.t; } } }
+	const HN = 160, HX = TT / HN, heat = new Float32Array( HN * HN ); { const held = new Uint8Array( HN * HN ), d = D / HX / HX, x = WX / HX, z = WZ / HX, a = 1 / REST + 4 * d + x + z; for ( let k = 0, o = 0; k < HN; k ++ ) for ( let i = 0; i < HN; i ++, o ++ ) { const X = X0 + ( i + .5 ) * HX, Z = Z0 + ( k + .5 ) * HX, S = nearest( X, Z ); if ( Math.hypot( X - CC[ 0 ], Z - CC[ 1 ] ) < 800 && contY( X, Z ) > - 6 ) held[ o ] = contY( X, Z ) > 0 ? 1 : 0; else if ( S.shore < 12 ) { held[ o ] = 1; heat[ o ] = CLIMATES[ kindOf( S.i ) ].t - LANDMASS.t; } }
 		for ( let t = 0; t < 50; t ++ ) for ( let h = 0; h < HN * HN; h ++ ) { const o = t & 1 ? HN * HN - 1 - h : h; if ( held[ o ] ) continue; const i = o % HN, k = ( o - i ) / HN; heat[ o ] += 1.25 * ( ( ( d + x ) * heat[ i ? o - 1 : o + HN - 1 ] + d * heat[ i < HN - 1 ? o + 1 : o - HN + 1 ] + ( d + z ) * heat[ k ? o - HN : o + HN * HN - HN ] + d * heat[ k < HN - 1 ? o + HN : o - HN * HN + HN ] ) / a - heat[ o ] ); } }
 	const warmth = ( x, z ) => { const w = v => ( v % HN + HN ) % HN, a = w( ( x - X0 ) / HX - .5 ), b = w( ( z - Z0 ) / HX - .5 ), i = Math.floor( a ), k = Math.floor( b ), s = a - i, t = b - k, i1 = ( i + 1 ) % HN, k1 = ( k + 1 ) % HN; return LANDMASS.t + ( heat[ k * HN + i ] * ( 1 - s ) + heat[ k * HN + i1 ] * s ) * ( 1 - t ) + ( heat[ k1 * HN + i ] * ( 1 - s ) + heat[ k1 * HN + i1 ] * s ) * t; };
-	const now = { cloud: 0, rain: 0, fog: 0, snow: 0, wet: 0, wind: 1, t: 25, flash: 0, place: LANDMASS, text: '晴れ' }, el = document.getElementById( 'wx' ); let clock = 0, spark = 9, shown = '', first = true;
-	const place = ( x, z ) => { const u = x - CC[ 0 ] - TT * Math.round( ( x - CC[ 0 ] ) / TT ), v = z - CC[ 1 ] - TT * Math.round( ( z - CC[ 1 ] ) / TT ); return contY( x, z ) > - 6 && Math.hypot( u, v ) < 800 ? LANDMASS : CLIMATES[ isleAt( tileOf( x, 0 ), tileOf( z, 1 ) ) ] ?? LANDMASS; };
+	const now = { cloud: 0, rain: 0, fog: 0, snow: 0, wet: 0, wind: 1, t: 25, flash: 0, place: LANDMASS, text: '晴れ' }, el = document.getElementById( 'wx' ); let clock = 0, spark = 9, shown = '', first = true, tide = '';
+	const place = ( x, z ) => { const u = x - CC[ 0 ] - TT * Math.round( ( x - CC[ 0 ] ) / TT ), v = z - CC[ 1 ] - TT * Math.round( ( z - CC[ 1 ] ) / TT ); return contY( x, z ) > - 6 && Math.hypot( u, v ) < 800 ? LANDMASS : nearest( x, z ).shore < REACH ? CLIMATES[ kindOf( nearest( x, z ).i ) ] : OPEN; };
 	const names = () => { const n = now; return n.fog > .5 ? n.rain > .12 ? '霧雨' : '霧' : n.snow > .10 ? n.snow > .55 ? '大雪' : '雪' : n.rain > .10 ? ( n.place.storm || n.storm ) && n.rain > .4 ? '雷雨' : n.rain > .55 ? '大雨' : '雨' : n.cloud > .62 ? 'くもり' : n.cloud > .28 ? '晴れ時々くもり' : '晴れ'; };
-	return { now, place, warmth, step, force: null, spell: null, cast( sky, left ) { this.spell = sky ? { ...sky, left } : null; }, // a sky called up by hand, for so many seconds
+	return { set tide( w ) { tide = w; }, now, place, warmth, step, force: null, spell: null, cast( sky, left ) { this.spell = sky ? { ...sky, left } : null; }, // a sky called up by hand, for so many seconds
 		 M, rain, cloud: c, vapour: q, chill: cool, kind, drift, at, get X0() { return X0 + drift[ 0 ]; }, get Z0() { return Z0 + drift[ 1 ]; }, /* where the cells are now; kind belongs to the ground */ DX, get flood() { return ground / usual; }, get stocks() { let a = 0, b = 0; for ( let i = 0; i < NN; i ++ ) { a += q[ i ]; b += c[ i ]; } return [ a, b, ground, sea ]; }, // vapour, cloud, on land, and what the sea has gained or given
 		get total() { return this.stocks.reduce( ( a, b ) => a + b ); },
 		update( dt ) {
@@ -52,6 +53,6 @@ export function createWeather( { cam } ) {
 			n.wet += ( ( n.rain > .06 ? 1 : 0 ) - n.wet ) * Math.min( 1, this.force ? 1 : dt * ( n.rain > .06 ? .12 : .018 ) );
 			if ( ( C.storm || F?.storm ) && n.rain > .4 && ( spark -= dt ) < 0 ) { spark = 5 + ( clock * 7.31 ) % 11; n.flash = 1; } n.flash = Math.max( 0, n.flash - dt * 3.2 );
 			G.uSky.value.set( n.cloud, n.rain, n.fog, n.snow ); G.uWetG.value = n.wet; G.uFlash.value = n.flash * n.flash * ( .6 + .4 * Math.sin( clock * 90 ) ); G.uWind.value = n.wind; G.uFlood.value = F ? F.flood ?? 1 : Math.max( .55, Math.min( 1.5, .55 + .45 * ground / usual ) );
-			n.storm = !! F?.storm; const s = names(); const words = `${ C.name }　${ s }　${ Math.round( temp ) }℃`; n.text = s; if ( words !== shown ) { shown = words; if ( el ) el.textContent = words; }
+			n.storm = !! F?.storm; const s = names(); const words = `${ C.name }　${ s }　${ Math.round( temp ) }℃${ tide && '　' + tide }`; n.text = s; if ( words !== shown ) { shown = words; if ( el ) el.textContent = words; }
 		} };
 }

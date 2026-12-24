@@ -5,7 +5,7 @@ import * as W from './world.js';
 import * as G from './gfx.js';
 import { CC, TT, PONDS, BOGS, VOLCANOES, RIVERS, falls } from './continent.js';
 import { CLIMATES } from './weather.js';
-import { RELICS, SKIES, LAST } from './relics.js';
+import { POWERS, SKIES, LAST } from './relics.js';
 import { createIce, TOP } from './ice.js';
 import { hypot } from './rng.js';
 const $ = i => document.getElementById( i ), el = ( t, c, s ) => { const e = document.createElement( t ); if ( c ) e.className = c; if ( s ) e.textContent = s; return e; }, clock = s => `${ Math.floor( s / 60 ) }:${ String( Math.floor( s % 60 ) ).padStart( 2, '0' ) }`;
@@ -18,8 +18,8 @@ export function createPowers( { add, cam, purse, weather, fishing, panels, wet, 
 	const stand = ( x, z, R ) => { for ( let r = 0; r <= R; r += 2 ) for ( let k = 0, m = Math.max( 1, Math.round( r * 1.6 ) ); k < m; k ++ ) { const a = k / m * 6.28318, X = x + Math.cos( a ) * r, Z = z + Math.sin( a ) * r, h = W.ground( X, Z ); if ( h < .3 || Math.max( Math.abs( W.ground( X + 1.2, Z ) - W.ground( X - 1.2, Z ) ), Math.abs( W.ground( X, Z + 1.2 ) - W.ground( X, Z - 1.2 ) ) ) > 1.3 || rockAt( X, Z, 1 ) || wet( X, Z ) ) continue; return [ X, h, Z ]; } return null; };
 	const C = ( u, v ) => [ CC[ 0 ] + u, CC[ 1 ] + v ];
 	// Places with a name. to: the thing itself; at: where to look for a footing, if that is not the same.
-	const places = () => { const p = cam.position, out = [ { name: 'hombreとmujer', to: [ home[ 0 ], home[ 2 ] ], pose: home } ], end = RIVERS[ 0 ].C[ RIVERS[ 0 ].C.length - 1 ], i0 = W.tileOf( p.x, 0 ), j0 = W.tileOf( p.z, 1 );
-		CLIMATES.forEach( ( c, k ) => { let best = null, far = 1e9; for ( let i = - 9; i <= 9; i ++ ) for ( let j = - 9; j <= 9; j ++ ) { const d = i * i + j * j; if ( d < far && W.isleAt( i0 + i, j0 + j ) === k ) { far = d; best = [ W.ISLE[ 0 ] + ( i0 + i ) * W.L, W.ISLE[ 1 ] + ( j0 + j ) * W.L ]; } } if ( best ) out.push( { name: c.name, isle: k, to: best, at: [ best[ 0 ], best[ 1 ] + 16 ] } ); } );
+	const places = () => { const p = cam.position, out = [ { name: 'hombreとmujer', to: [ home[ 0 ], home[ 2 ] ], pose: home } ], end = RIVERS[ 0 ].C[ RIVERS[ 0 ].C.length - 1 ];
+		CLIMATES.forEach( ( c, k ) => { let best = null, far = 1e9; for ( const q of W.PLACES ) { const M = W.MODELS[ q.m ], x = W.near( q.x, p.x ), z = W.near( q.z, p.z ), d = hypot( x - p.x, z - p.z ) - M.R; if ( M.kind === k && d < far ) { far = d; best = [ x, z, M.R ]; } } if ( best ) out.push( { name: c.name, isle: k, to: [ best[ 0 ], best[ 1 ] ], at: [ best[ 0 ], best[ 1 ] + best[ 2 ] ] } ); } ); // the nearest of each kind
 		if ( falls[ 0 ] ) { const f = falls[ 0 ]; out.push( { name: '大滝の滝つぼ', to: C( f.u, f.v ), at: C( f.u - f.a[ 0 ] * ( f.r + 6 ), f.v - f.a[ 1 ] * ( f.r + 6 ) ) } ); }
 		out.push( { name: '大きな湖', to: C( PONDS[ 0 ][ 0 ], PONDS[ 0 ][ 1 ] ) }, { name: '大河の河口', to: C( end[ 0 ], end[ 1 ] ), at: C( end[ 0 ] - 30, end[ 1 ] ) }, { name: '湿地', to: C( BOGS[ 0 ][ 0 ], BOGS[ 0 ][ 1 ] ) }, { name: '沼', to: C( BOGS[ 2 ][ 0 ], BOGS[ 2 ][ 1 ] ) } );
 		VOLCANOES.forEach( ( V, i ) => out.push( { name: i ? '小さな火山の火口' : '大きな火山の火口', to: C( V.u, V.v ), at: C( V.u + ( V.C + 1.5 ), V.v ), rim: true } ) ); return out; };
@@ -37,12 +37,12 @@ export function createPowers( { add, cam, purse, weather, fishing, panels, wet, 
 		else if ( cold > 0 ) { cold = 0; tell( '氷は少しずつ溶けていく' ); } else if ( cam.position.y < - .8 ) tell( '水の上に出てから使ってください' ); else { cold = LAST.ice; warned = false; tell( '足もとの水が凍っていく' ); } hud(); return true; };
 	// The relics that are owned, under the other buttons on the right, with what is left of their time.
 	const left = id => id === 'stone' ? flying ? '飛行中' : '' : id === 'wedge' ? cold > 0 ? clock( cold ) : '' : id === 'disc' && weather.spell ? clock( weather.spell.left ) : '';
-	const hud = () => { const own = RELICS.filter( r => purse.hasRelic( r.id ) ), now = own.map( r => r.id + left( r.id ) ).join(); if ( now === shown ) return; shown = now; $( 'relbar' ).hidden = ! own.length; $( 'relbar' ).replaceChildren( ...own.map( r => { const t = left( r.id ), b = el( 'button', t ? 'on' : '' ); b.append( r.name, el( 'small', '', t ), el( 'kbd', '', String( RELICS.indexOf( r ) + 1 ) ) ); b.onclick = () => { b.blur(); if ( ! fishing.active ) use( r.id ); }; return b; } ) ); };
+	const hud = () => { const own = POWERS.filter( r => purse.hasRelic( r.id ) ), now = own.map( r => r.id + left( r.id ) ).join(); if ( now === shown ) return; shown = now; $( 'relbar' ).hidden = ! own.length; $( 'relbar' ).replaceChildren( ...own.map( r => { const t = left( r.id ), b = el( 'button', t ? 'on' : '' ); b.append( r.name, el( 'small', '', t ), el( 'kbd', '', String( POWERS.indexOf( r ) + 1 ) ) ); b.onclick = () => { b.blur(); if ( ! fishing.active ) use( r.id ); }; return b; } ) ); };
 	const digit = c => /^(Digit|Numpad)[0-9]$/.test( c ) ? + c.slice( - 1 ) : - 1;
 	const key = c => {
 		if ( going ) return ! c.startsWith( 'Arrow' ); const d = digit( c );
 		if ( choosing ) { if ( c === 'Escape' ) choose( false ); else if ( d === 0 ) { if ( weather.spell ) sky( null ); } else if ( d > 0 && d <= SKIES.length ) sky( d - 1 ); else if ( d < 0 && c && ! /^(Arrow|Key[WASD]|Space|Shift|Control)/.test( c ) ) { choose( false ); return false; } else return false; return true; }
-		if ( d < 1 || d > RELICS.length || fishing.active ) return false; return use( RELICS[ d - 1 ].id ); };
+		if ( d < 1 || d > POWERS.length || fishing.active ) return false; return use( POWERS[ d - 1 ].id ); };
 	return { key, use, places, travel, ice, hud, all: [ sheet ], get flying() { return flying; }, get cold() { return cold; }, get choosing() { return choosing; }, get active() { return going > 0; },
 		// How high the player may be, over ground of height h.
 		roof( dt, y, h ) { lift = flying ? Math.max( 75, h + 55 ) : lift > 0 ? Math.max( 0, Math.min( lift, y + .4 ) - 8 * dt ) : 0; return lift; },

@@ -1,7 +1,9 @@
 // The world repeats every L metres in x and z, so it has no edge to find.
 import { rng, pnoise, smooth, lerp } from './rng.js';
 import { buildContinent, contY, freshAt } from './continent.js';
-export const L = 144, N = 384, NY = 116, V = L / N, Y0 = - 32.5;
+import { MODELS, PLACES, NY, Y0, HOME, VENT, blockAt, near, settle } from './isles.js';
+export { MODELS, PLACES, NY, Y0, isleNear, nearest, near, blockAt, kindOf } from './isles.js';
+export const L = 144, N = 384, V = L / N;
 export const SUN = ( () => { const h = 40 * Math.PI / 180, a = Math.atan2( - .30, .36 ); return [ Math.cos( h ) * Math.cos( a ), Math.sin( h ), Math.cos( h ) * Math.sin( a ) ]; } )(); // it stands 40 degrees high, always
 // Water bends its light: under the surface the rays come down more steeply, at 55 degrees. Everything that slants with the sun takes its height through here.
 export const SINK = Math.tan( Math.asin( Math.hypot( SUN[ 0 ], SUN[ 2 ] ) / 1.33 ) ) / ( Math.hypot( SUN[ 0 ], SUN[ 2 ] ) / SUN[ 1 ] ), slant = y => y < 0 ? y * SINK : y;
@@ -16,8 +18,8 @@ export const SPOTS = [ [ 14, 6, 9 ], [ 78, 30, 10 ], [ 40, 98, 9 ], [ 112, 104, 
 export const LOGS = [];
 { const at = [ [ 6, - 10 ], [ 30, 18 ], [ 58, 60 ], [ 96, 14 ], [ 122, 52 ], [ 20, 74 ], [ 84, 96 ], [ 52, 124 ], [ 104, 125 ], [ 140, 92 ], [ 74, - 14 ] ];
 	for ( const [ x, z ] of at ) LOGS.push( { x, z, y: - .38, len: R.range( 9, 15 ), rad: R.range( .68, .95 ), yaw: R.range( 0, 6.28 ), seed: R.int( 1e6 ) } ); }
-// Active volcano on the seabed, and the place in every tile where an island stands.
-export const VOLC = [ 122, 78 ], ISLE = [ 122, 4 ], LAVA_Y = - 11.9;
+// Active volcano on the seabed, in every tile, and the middle of the island where you begin.
+export const VOLC = VENT, ISLE = HOME, LAVA_Y = - 11.9;
 const ARCHES = [ [ 26, - 16, 9.5, 2.3, .5 ], [ 62, 10, 11, 2.6, 2.1 ], [ 100, 66, 10, 2.4, 1.1 ], [ 40, 74, 8.5, 2.1, 2.7 ], [ 90, 122, 10, 2.5, 1.7 ] ];
 const BOULDERS = [];
 { const at = [ [ 2, - 26, - 11 ], [ 34, - 4, - 9 ], [ 22, 24, - 13 ], [ 50, 36, - 10 ], [ 70, - 4, - 12 ], [ 92, 42, - 9 ], [ 66, 84, - 10 ], [ 12, 106, - 11 ], [ 60, 108, - 13 ], [ 36, 52, - 14 ], [ 130, 118, - 9 ], [ 8, 46, - 9 ] ];
@@ -35,8 +37,7 @@ function column( x, z, out ) {
 	out[ 0 ] = - 25 + dune; out[ 1 ] = wall; out[ 2 ] = top;
 }
 export function buildDensity() {
-	// No islands under or beside the continent.
-	buildContinent(); for ( let j = 0; j < TAB; j ++ ) for ( let i = 0; i < TAB; i ++ ) { let near = false; for ( let q = 0; q < 24 && ! near; q ++ ) near = contY( ISLE[ 0 ] + i * L + Math.cos( q ) * ( q % 3 ) * 17, ISLE[ 1 ] + j * L + Math.sin( q ) * ( q % 3 ) * 17 ) > - 24; if ( near ) table[ j * TAB + i ] = 7; }
+	buildContinent(); settle();
 	const c = [ 0, 0, 0 ];
 	for ( let k = 0; k < N; k ++ ) for ( let i = 0; i < N; i ++ ) {
 		const x = i * V, z = k * V; column( x, z, c );
@@ -67,28 +68,18 @@ export function buildDensity() {
 	const cone = ( cx, cz, R, f ) => { const n = Math.ceil( R / V ), ci = Math.round( cx / V ), ck = Math.round( cz / V ); for ( let k = - n; k <= n; k ++ ) for ( let i = - n; i <= n; i ++ ) { const x = ( ci + i ) * V, z = ( ck + k ) * V, r = Math.hypot( x - cx, z - cz ); if ( r > R ) continue; const a = Math.atan2( z - cz, x - cx ), e = smooth( R, R * .82, r ); for ( let j = 0; j < NY; j ++ ) { const y = Y0 + j * V, q = id( ci + i, j, ck + k ), d = Math.max( - 6, Math.min( 6, f( x, y, z, r, a ) ) ); den[ q ] = r < R * .6 ? d : smax( lerp( den[ q ], Math.min( den[ q ], d ), e * smooth( - 24, - 20, y ) ), d, 1 ); } } };
 	const VP = [ [ 0, - 12.5 ], [ 2.3, - 12.4, 1 ], [ 3.0, - 10.2 ], [ 3.9, - 10.4, 1 ], [ 8.5, - 17.6, 1 ], [ 14, - 24, 1 ], [ 19, - 29 ] ];
 	cone( ...VOLC, 18, ( x, y, z, r, a ) => { const g = pnoise( a * 7 / 6.28318 + 9, r * .16, 3.3, 7 ) * 1.5 * smooth( 2.6, 7, r ); return ( prof( VP, r + pnoise( x * 34 / L, y * .3, z * 34 / L, 34 ) * .7 * smooth( 2.4, 4, r ) ) + g - y ) * .62 + rough( x, y, z ) * .55 * smooth( 2, 4, r ); } );
-	// Level seabed where the islands go; their own shapes are added per tile further down.
-	{ const n = Math.ceil( 31 / V ), ci = Math.round( ISLE[ 0 ] / V ), ck = Math.round( ISLE[ 1 ] / V ); for ( let k = - n; k <= n; k ++ ) for ( let i = - n; i <= n; i ++ ) { const x = ( ci + i ) * V, z = ( ck + k ) * V, r = Math.hypot( x - ISLE[ 0 ], z - ISLE[ 1 ] ), e = smooth( 30, 24, r ); if ( ! e ) continue; const f = - 25 + n2( x, z, 5, 3.3 ) * 1.6 + n2( x, z, 11, 7.7 ) * .7; for ( let j = 0; j < NY; j ++ ) { const q = id( ci + i, j, ck + k ); den[ q ] = lerp( den[ q ], Math.max( - 6, Math.min( den[ q ], f - Y0 - j * V ) ), e ); } } }
 	for ( let k = 0; k < N; k ++ ) for ( let i = 0; i < N; i ++ ) { let j = NY - 2; while ( j > 0 && den[ id( i, j, k ) ] <= 0 ) j --; const a = den[ id( i, j, k ) ], b = den[ id( i, j + 1, k ) ]; topY[ k * N + i ] = Y0 + ( j + ( a > 0 ? a / ( a - b ) : 0 ) ) * V; }
 }
 // Height of the highest seabed at x, z, islands left out.
 export const topY = new Float32Array( N * N );
 
-// ---------- Islands. The seabed repeats every L metres, but each tile carries one of several islands.
-export const TAB = 20, ISLES = 8, BI = 240, BK = - 80, BN = 176; // tile table size; island block in cells, on chunk borders
-export const table = ( () => { // tile 0,0 is the dormant volcano; neighbours always differ
-	const t = new Uint8Array( TAB * TAB ), Q = rng( 411 ); for ( let j = 0; j < TAB; j ++ ) for ( let i = 0; i < TAB; i ++ ) { if ( i + j === 0 ) continue; let v; do v = 1 + Q.int( ISLES - 2 ); while ( [ [ - 1, 0 ], [ 1, 0 ], [ 0, - 1 ], [ 0, 1 ], [ - 1, - 1 ], [ 1, - 1 ] ].some( d => t[ ( ( j + d[ 1 ] + TAB ) % TAB ) * TAB + ( i + d[ 0 ] + TAB ) % TAB ] === v ) ); t[ j * TAB + i ] = v; }
-	return t;
-} )();
-const mt = i => ( ( i % TAB ) + TAB ) % TAB;
-export const tileOf = ( x, o ) => Math.floor( ( x - ISLE[ o ] ) / L + .5 );
-export const isleAt = ( i, j ) => table[ mt( j ) * TAB + mt( i ) ];
-// The kind of island whose waters these are, or - 1 out at sea and by the continent.
-export const isleNear = ( x, z ) => { const i = tileOf( x, 0 ), j = tileOf( z, 1 ), v = isleAt( i, j ), a = x - ISLE[ 0 ] - i * L, b = z - ISLE[ 1 ] - j * L; return v < ISLES - 1 && a * a + b * b < 50 * 50 ? v : - 1; };
-let forced = - 1; export const use = k => { forced = k; }; // look at one island whatever the tile, while building
-const isleFor = ( x, z ) => forced < 0 ? isleAt( tileOf( x, 0 ), tileOf( z, 1 ) ) : forced;
-const VD = [], VT = [], work = new Float32Array( BN * NY * BN ); let live = false;
-export const union = new Uint8Array( BN * NY * BN ), solid = d => Math.round( ( d + 6 ) / 12 * 255 );
+// ---------- Islands. Each model is a block of its own, cut out of the seabed where the island stands: MODELS[ m ].N cells across and one cell wider than its place on every side, so that it overlaps the seabed around it.
+export const BASE = - 2; // for use(): the seabed alone, as if there were no islands
+let forced = - 1, live = - 1, bx = 0, bz = 0; export const use = m => { forced = m; }; // look at one island where its model lies, whatever stands there in the ocean, while building
+const VD = [], VT = []; let work = null;
+// The model at ( x, z ), or - 1; bx, bz: the corner of its block.
+const model = ( x, z ) => { if ( forced === BASE ) return - 1; if ( forced >= 0 ) { const M = MODELS[ forced ]; bx = M.bx; bz = M.bz; return x >= bx && z >= bz && x < bx + M.W && z < bz + M.W ? forced : - 1; } const i = blockAt( x, z ); if ( i < 0 ) return - 1; const p = PLACES[ i ], M = MODELS[ p.m ]; bx = near( p.x, x ) + M.bx - M.x; bz = near( p.z, z ) + M.bz - M.z; return VT[ p.m ] ? p.m : - 1; };
+export const solid = d => Math.round( ( d + 6 ) / 12 * 255 );
 
 const sea = s => { const T = [ [ 0, 0 ], [ - 1.8, - .7 ], [ - 3.6, - 2.6 ], [ - 6.5, - 9 ], [ - 10, - 19 ], [ - 13, - 29 ], [ - 40, - 34 ] ]; let i = 0; while ( i < T.length - 2 && s < T[ i + 1 ][ 0 ] ) i ++; return lerp( T[ i ][ 1 ], T[ i + 1 ][ 1 ], Math.min( 1, ( T[ i ][ 0 ] - s ) / ( T[ i ][ 0 ] - T[ i + 1 ][ 0 ] ) ) ); };
 const q2 = ( x, z, f, s ) => pnoise( x * f + 50, s, z * f + 50, 4096 ), turn = ( x, z, a ) => [ x * Math.cos( a ) + z * Math.sin( a ), - x * Math.sin( a ) + z * Math.cos( a ) ];
@@ -120,74 +111,76 @@ const SHAPES = [
 		return lerp( gap, rim, smooth( .30, .72, g + q2( x0, z0, .3, 2 ) * .12 ) ); } },
 	{ h: ( x0, z0 ) => { // long, low sand cay
 		const [ x, v ] = turn( x0, z0, - .7 ), z = v - 3.4 * Math.sin( x * .19 + .5 ), t = Math.abs( x + 1 ) / 17.5, w = 5.4 * Math.sqrt( Math.max( 0, 1 - t * t ) ) * ( 1 + .30 * Math.sin( x * .43 + 2 ) ) - .4, s = ( t < 1 ? w - Math.abs( z ) : - Math.hypot( ( t - 1 ) * 17.5, z ) - .4 ) + q2( x0, z0, .5, 6 ) * .5; return s > 0 ? Math.min( 1.7, s * .5 ) + q2( x0, z0, .35, 3 ) * .55 * Math.min( 1, s * .5 ) : sea( s ); } },
-	{ h: () => - 40 }, // open water, for the tiles the continent takes up
 ];
-export function buildIsle( k ) {
-	const S = SHAPES[ k ], W1 = BN + 2, H = new Float32Array( W1 * W1 ), T = new Float32Array( BN * BN ), D8 = new Int8Array( BN * NY * BN ); forced = k;
-	for ( let c = 0; c < W1; c ++ ) for ( let a = 0; a < W1; a ++ ) H[ c * W1 + a ] = S.h( ( BI + a - 1 ) * V - ISLE[ 0 ], ( BK + c - 1 ) * V - ISLE[ 1 ] );
-	for ( let c = 0; c < BN; c ++ ) for ( let a = 0; a < BN; a ++ ) {
-		const x = ( BI + a ) * V, z = ( BK + c ) * V, lx = x - ISLE[ 0 ], lz = z - ISLE[ 1 ], o = ( c + 1 ) * W1 + a + 1, h = H[ o ], g = 1 / Math.max( 1, Math.min( 4, Math.hypot( 1, ( H[ o + 1 ] - H[ o - 1 ] ) / ( 2 * V ), ( H[ o + W1 ] - H[ o - W1 ] ) / ( 2 * V ) ) ) ), far = smooth( 30.5, 28.5, Math.hypot( lx, lz ) );
-		const sand = ( h > - 1 && h < 1.9 ? 1 : 0 ) * smooth( .72, .9, g ), steep = smooth( .95, .6, g ), am = lerp( lerp( .30, .06, sand ) + .55 * steep, 1.0, smooth( - 1.2, - 5, h ) ), D0 = id( BI + a, 0, BK + c ), Q0 = c * NY * BN + a; let top = Y0;
+// The seabed's own density at a point.
+const plain = ( x, y, z ) => { const gx = x / V, gy = Math.max( 0, Math.min( NY - 1.001, ( y - Y0 ) / V ) ), gz = z / V, i = Math.floor( gx ), j = Math.floor( gy ), k = Math.floor( gz ), fx = gx - i, fy = gy - j, fz = gz - k, a = mod( i ), b = mod( i + 1 ), k0 = mod( k ) * NY, k1 = mod( k + 1 ) * NY, p = ( k0 + j ) * N, q = p + N, r = ( k1 + j ) * N, s = r + N;
+	return ( ( den[ p + a ] * ( 1 - fx ) + den[ p + b ] * fx ) * ( 1 - fy ) + ( den[ q + a ] * ( 1 - fx ) + den[ q + b ] * fx ) * fy ) * ( 1 - fz ) + ( ( den[ r + a ] * ( 1 - fx ) + den[ r + b ] * fx ) * ( 1 - fy ) + ( den[ s + a ] * ( 1 - fx ) + den[ s + b ] * fx ) * fy ) * fz; };
+export function buildIsle( m ) {
+	const M = MODELS[ m ], S = SHAPES[ M.kind ], { N: n, V: v, VY: vy } = M, W1 = n + 2, H = new Float32Array( W1 * W1 ), CX = new Float32Array( n * n ), CZ = new Float32Array( n * n ), T = new Float32Array( n * n ), D8 = new Int8Array( n * NY * n ), e = ( M.S - 1 ) / M.S, cs = Math.cos( M.yaw ), sn = Math.sin( M.yaw ), half = M.W / 2, mx = M.bx + half, mz = M.bz + half, grow = Math.min( M.S, 3 ), q = [ 0, 0 ]; work = new Float32Array( n * NY * n );
+	// From metres round the middle to the measure the shapes are written in. A large island is more than a small one seen through a glass: its shore has bays of its own, and its foot under water is only a little wider.
+	const own = ( x, z ) => { const a = x + e * ( 13 * q2( x, z, .031, M.seed ) + 4.5 * q2( x, z, .083, M.seed + 3 ) ), b = z + e * ( 13 * q2( x, z, .031, M.seed + 20 ) + 4.5 * q2( x, z, .083, M.seed + 23 ) ), r = Math.hypot( a, b ), f = r <= M.rim ? 1 / M.S : ( M.rim / M.S + ( r - M.rim ) / M.out ) / r; q[ 0 ] = ( a * cs + b * sn ) * f; q[ 1 ] = ( - a * sn + b * cs ) * f; };
+	for ( let c = 0; c < W1; c ++ ) for ( let a = 0; a < W1; a ++ ) { const x = M.bx + ( a - 2 ) * v - M.x, z = M.bz + ( c - 2 ) * v - M.z; own( x, z ); let h = S.h( q[ 0 ], q[ 1 ] ); if ( h > 0 ) { h *= M.up; if ( e && h > 1.2 ) { const k = e * smooth( 1.2, 4, h ), g = 1 - Math.abs( q2( x, z, .052, M.seed + 40 ) ) * 2.6; h *= 1 + k * ( .55 * q2( x, z, .046, M.seed + 30 ) + .3 * q2( x, z, .11, M.seed + 33 ) ); h -= k * Math.min( 2.6, h * .28 ) * smooth( .45, 1, g ); } } H[ c * W1 + a ] = h; if ( a && c && a <= n && c <= n ) { const o = ( c - 1 ) * n + a - 1; CX[ o ] = q[ 0 ]; CZ[ o ] = q[ 1 ]; } } // valleys and shoulders on the higher ground
+	for ( let c = 0; c < n; c ++ ) for ( let a = 0; a < n; a ++ ) {
+		const x = M.bx + ( a - 1 ) * v, z = M.bz + ( c - 1 ) * v, o = ( c + 1 ) * W1 + a + 1, h = H[ o ], g = 1 / Math.max( 1, Math.min( 4, Math.hypot( 1, ( H[ o + 1 ] - H[ o - 1 ] ) / ( 2 * v ), ( H[ o + W1 ] - H[ o - W1 ] ) / ( 2 * v ) ) ) ), far = smooth( half - .8, half - 3, Math.hypot( x - mx, z - mz ) ), ux = CX[ c * n + a ], uz = CZ[ c * n + a ];
+		const wx = wrapd( x - VOLC[ 0 ] ), wz = wrapd( z - VOLC[ 1 ] ), cone = M.W > 108 ? smooth( 18, 15, Math.hypot( wx, wz ) ) : 0, flat = cone ? - 25 + n2( x, z, 5, 3.3 ) * 1.6 + n2( x, z, 11, 7.7 ) * .7 : 0; // no live volcano under an island
+		const sand = ( h > - 1 && h < 1.9 ? 1 : 0 ) * smooth( .72, .9, g ), steep = smooth( .95, .6, g ), am = lerp( lerp( .30, .06, sand ) + .55 * steep, 1.0, smooth( - 1.2, - 5, h ) ), Q0 = c * NY * n + a; let top = Y0;
 		for ( let j = 0; j < NY; j ++ ) {
-			const y = Y0 + j * V, b = den[ D0 + j * N ]; let d = ( h - y ) * g; if ( d <= - 6 && ( ! S.add || y <= - 27 || y > 16 ) ) { d = b >= - 5 ? b : smax( b, - 6, 1 ); if ( far < 1 ) d = lerp( b, d, far ); d = Math.max( - 6, Math.min( 6, d ) ); const q = Q0 + j * BN; work[ q ] = d; D8[ q ] = Math.round( d / 6 * 127 ); const t = solid( d ); if ( t > union[ q ] ) union[ q ] = t; continue; } if ( S.add && y > - 27 ) d = smax( d, S.add( lx, y, lz ), .8 );
-			if ( Math.abs( d ) < 2.6 ) { const n = S.add && y > .4 && d > ( h - y ) * g + .02 ? .8 : am; d += ( pnoise( x * 34 / L, y * .24, z * 34 / L, 34 ) * 1.1 + pnoise( x * 80 / L, y * .56, z * 80 / L, 80 ) * .5 + pnoise( x * 150 / L, y * 1.05, z * 150 / L, 150 ) * .24 ) * n; }
-			d = Math.max( - 6, Math.min( 6, far < 1 ? lerp( b, smax( b, Math.max( - 6, d ), 1 ), far ) : smax( b, Math.max( - 6, d ), 1 ) ) ); const q = ( c * NY + j ) * BN + a; work[ q ] = d; D8[ q ] = Math.round( d / 6 * 127 ); const u = solid( d ); if ( u > union[ q ] ) union[ q ] = u;
+			const y = Y0 + j * vy, i = Q0 + j * n; let b = y < 10 ? plain( x, y, z ) : - 6; if ( cone ) b = lerp( b, Math.max( - 6, Math.min( 6, flat - y ) ), cone ); let d = ( h - y ) * g; const yc = y > 0 ? y / M.up : y, more = S.add && yc > - 27 && yc < 16;
+			if ( d > - 6 || more ) { let rock = false; if ( more ) { const k = S.add( ux, yc, uz ) * grow; rock = k > d; d = smax( d, k, .8 ); }
+				if ( Math.abs( d ) < 2.6 ) { const k = rock && y > .4 ? .8 : am; d += ( pnoise( x * 34 / L, y * .24, z * 34 / L, 34 ) * 1.1 + pnoise( x * 80 / L, y * .56, z * 80 / L, 80 ) * .5 + ( v < .5 ? pnoise( x * 150 / L, y * 1.05, z * 150 / L, 150 ) * .24 : 0 ) ) * k; } }
+			d = smax( b, Math.max( - 6, d ), 1 ); if ( far < 1 ) d = lerp( b, d, far ); d = Math.max( - 6, Math.min( 6, d ) ); work[ i ] = d; D8[ i ] = Math.round( d / 6 * 127 );
 		}
-		let j = NY - 2; while ( j > 0 && work[ ( c * NY + j ) * BN + a ] <= 0 ) j --; const p = work[ ( c * NY + j ) * BN + a ], q = work[ ( c * NY + j + 1 ) * BN + a ]; T[ c * BN + a ] = top = Y0 + ( j + ( p > 0 ? p / ( p - q ) : 0 ) ) * V;
+		let j = NY - 2; while ( j > 0 && work[ Q0 + j * n ] <= 0 ) j --; const p = work[ Q0 + j * n ], r = work[ Q0 + ( j + 1 ) * n ]; T[ c * n + a ] = top = Y0 + ( j + ( p > 0 ? p / ( p - r ) : 0 ) ) * vy;
 	}
-	VD[ k ] = D8; VT[ k ] = T; live = true; const m = buildTerrain( k ); live = false; forced = - 1; return m;
+	VD[ m ] = D8; VT[ m ] = T; forced = live = m; const out = buildTerrain( m ); live = forced = - 1; return out;
 }
-export const isleTop = k => VT[ k ];
+export const isleTop = m => VT[ m ];
 const inland = ( x, z, c ) => c > - 33 && freshAt( x, z ) > 242; // fresh water: the sea's reefs under it do not count ( gfx.js )
-export function ground( x, z ) { const c = contY( x, z ), b = seabed( x, z ); return c > b || inland( x, z, c ) ? c : b; }
+export const aground = ( x, z ) => contY( x, z ) > - 9 || blockAt( x, z ) >= 0 && seabed( x, z ) > - 10; // driftwood does not float here
+export function ground( x, z ) { const b = seabed( x, z ); if ( forced !== - 1 ) return b; const c = contY( x, z ); return c > b || inland( x, z, c ) ? c : b; }
 function seabed( x, z ) {
-	const gx = x / V, gz = z / V, i = Math.floor( gx ), k = Math.floor( gz ), fx = gx - i, fz = gz - k, bi = mod( i - BI ), bk = mod( k - BK );
-	if ( bi < BN - 1 && bk < BN - 1 ) { const T = VT[ isleFor( x, z ) ], o = bk * BN + bi; if ( T ) return ( T[ o ] * ( 1 - fx ) + T[ o + 1 ] * fx ) * ( 1 - fz ) + ( T[ o + BN ] * ( 1 - fx ) + T[ o + BN + 1 ] * fx ) * fz; }
-	const a = mod( i ), b = mod( i + 1 ), c = mod( k ) * N, d = mod( k + 1 ) * N; return ( topY[ c + a ] * ( 1 - fx ) + topY[ c + b ] * fx ) * ( 1 - fz ) + ( topY[ d + a ] * ( 1 - fx ) + topY[ d + b ] * fx ) * fz;
+	const m = model( x, z ); if ( m >= 0 ) { const M = MODELS[ m ], T = VT[ m ], n = M.N, gx = ( x - bx ) / M.V + 1, gz = ( z - bz ) / M.V + 1, i = Math.floor( gx ), k = Math.floor( gz ), fx = gx - i, fz = gz - k, o = k * n + i; return ( T[ o ] * ( 1 - fx ) + T[ o + 1 ] * fx ) * ( 1 - fz ) + ( T[ o + n ] * ( 1 - fx ) + T[ o + n + 1 ] * fx ) * fz; }
+	const gx = x / V, gz = z / V, i = Math.floor( gx ), k = Math.floor( gz ), fx = gx - i, fz = gz - k, a = mod( i ), b = mod( i + 1 ), c = mod( k ) * N, d = mod( k + 1 ) * N; return ( topY[ c + a ] * ( 1 - fx ) + topY[ c + b ] * fx ) * ( 1 - fz ) + ( topY[ d + a ] * ( 1 - fx ) + topY[ d + b ] * fx ) * fz;
 }
 // Trilinear density in world space; positive inside rock.
 export function sample( x, y, z ) {
-	const gx = x / V, gy = Math.max( 0, Math.min( NY - 1.001, ( y - Y0 ) / V ) ), gz = z / V;
-	const i = Math.floor( gx ), j = Math.floor( gy ), k = Math.floor( gz ), fx = gx - i, fy = gy - j, fz = gz - k, bi = mod( i - BI ), bk = mod( k - BK );
-	let F = den, m = 1, a = 0, b = 0, p = 0, q = 0, r = 0, s = 0;
-	if ( bi < BN - 1 && bk < BN - 1 && VT.length ) { if ( live ) F = work; else { F = VD[ isleFor( x, z ) ]; m = 6 / 127; } a = bi; b = bi + 1; p = ( bk * NY + j ) * BN; q = p + BN; r = ( ( bk + 1 ) * NY + j ) * BN; s = r + BN; }
-	else { a = mod( i ); b = mod( i + 1 ); const k0 = mod( k ) * NY, k1 = mod( k + 1 ) * NY; p = ( k0 + j ) * N; q = ( k0 + j + 1 ) * N; r = ( k1 + j ) * N; s = ( k1 + j + 1 ) * N; }
-	const c0 = ( F[ p + a ] * ( 1 - fx ) + F[ p + b ] * fx ) * ( 1 - fy ) + ( F[ q + a ] * ( 1 - fx ) + F[ q + b ] * fx ) * fy;
-	const c1 = ( F[ r + a ] * ( 1 - fx ) + F[ r + b ] * fx ) * ( 1 - fy ) + ( F[ s + a ] * ( 1 - fx ) + F[ s + b ] * fx ) * fy;
-	const d = ( c0 * ( 1 - fz ) + c1 * fz ) * m; if ( live || forced >= 0 || y > 125 ) return d; const c = contY( x, z ); return c < - 50 ? d : inland( x, z, c ) ? Math.max( - 6, Math.min( 6, ( c - y ) * .75 ) ) : Math.max( d, Math.min( 6, ( c - y ) * .75 ) );
+	const m = live >= 0 ? live : model( x, z ); let d;
+	if ( m < 0 ) d = plain( x, y, z );
+	else { const M = MODELS[ m ], n = M.N; if ( live >= 0 ) { bx = M.bx; bz = M.bz; } const gx = ( x - bx ) / M.V + 1, gz = ( z - bz ) / M.V + 1, gy = Math.max( 0, Math.min( NY - 1.001, ( y - Y0 ) / M.VY ) ), i = Math.floor( gx ), j = Math.floor( gy ), k = Math.floor( gz );
+		if ( i < 0 || k < 0 || i > n - 2 || k > n - 2 ) d = plain( x, y, z );
+		else { const F = live >= 0 ? work : VD[ m ], fx = gx - i, fy = gy - j, fz = gz - k, p = ( k * NY + j ) * n + i, q = p + n, r = p + NY * n, s = r + n; d = ( ( ( F[ p ] * ( 1 - fx ) + F[ p + 1 ] * fx ) * ( 1 - fy ) + ( F[ q ] * ( 1 - fx ) + F[ q + 1 ] * fx ) * fy ) * ( 1 - fz ) + ( ( F[ r ] * ( 1 - fx ) + F[ r + 1 ] * fx ) * ( 1 - fy ) + ( F[ s ] * ( 1 - fx ) + F[ s + 1 ] * fx ) * fy ) * fz ) * ( live >= 0 ? 1 : 6 / 127 ); } }
+	if ( forced !== - 1 || y > 125 ) return d; const c = contY( x, z ); return c < - 50 ? d : inland( x, z, c ) ? Math.max( - 6, Math.min( 6, ( c - y ) * .75 ) ) : Math.max( d, Math.min( 6, ( c - y ) * .75 ) );
 }
-// Rock in any of the islands: fish keep clear of all of them, so none is caught inside when the tile changes.
-export const blocked = ( x, y, z ) => { const i = mod( Math.round( x / V ) - BI ), k = mod( Math.round( z / V ) - BK ), j = Math.max( 0, Math.min( NY - 1, Math.round( ( y - Y0 ) / V ) ) ); return i < BN && k < BN ? union[ ( k * NY + j ) * BN + i ] / 255 * 12 - 6 : sample( x, y, z ); };
+export const blocked = plain; // rock of the seabed, islands left out
 // A column of the density field: its array, where it starts and the step from one height to the next.
-let colF = null, colO = 0, colS = 0; const column1 = ( i, k ) => { const a = mod( i - BI ), c = mod( k - BK ); if ( live && a < BN && c < BN ) { colF = work; colO = c * NY * BN + a; colS = BN; } else { colF = den; colO = mod( k ) * NY * N + mod( i ); colS = N; } };
-const cell = ( i, j, k ) => { const a = mod( i - BI ), c = mod( k - BK ); return live && a < BN && c < BN ? work[ ( c * NY + j ) * BN + a ] : den[ ( mod( k ) * NY + j ) * N + mod( i ) ]; };
+let colF = null, colO = 0, colS = 0; const column1 = ( i, k ) => { if ( live >= 0 ) { const n = MODELS[ live ].N; colF = work; colO = k * NY * n + i; colS = n; } else { colF = den; colO = mod( k ) * NY * N + mod( i ); colS = N; } };
 // For every cell of the block at hand: 0 no corner in rock, 1 some, 2 all. Most questions "is this point in rock?" are settled by it.
-let full = null, fullW = 0, fullX = 0, fullZ = 0;
-const chart = ( F, w, x, z ) => { if ( ! full || full.length < w * NY * w ) full = new Uint8Array( w * NY * w ); fullW = w; fullX = x; fullZ = z; const n = w * NY;
+let full = null, fullW = 0; const at3 = { x: 0, z: 0, V: 1, VY: 1 };
+const chart = ( F, w ) => { if ( ! full || full.length < w * NY * w ) full = new Uint8Array( w * NY * w ); fullW = w; const n = w * NY;
 	for ( let k = 0; k < w - 1; k ++ ) for ( let j = 0; j < NY - 1; j ++ ) { const o = ( k * NY + j ) * w; let a = ( F[ o ] > 0 ? 1 : 0 ) + ( F[ o + w ] > 0 ? 1 : 0 ) + ( F[ o + n ] > 0 ? 1 : 0 ) + ( F[ o + n + w ] > 0 ? 1 : 0 ); for ( let i = 0; i < w - 1; i ++ ) { const q = o + i + 1, b = ( F[ q ] > 0 ? 1 : 0 ) + ( F[ q + w ] > 0 ? 1 : 0 ) + ( F[ q + n ] > 0 ? 1 : 0 ) + ( F[ q + n + w ] > 0 ? 1 : 0 ), c = a + b; full[ o + i ] = c === 0 ? 0 : c === 8 ? 2 : 1; a = b; } } };
-const inRock = ( x, y, z ) => { const i = Math.floor( x / V ) - fullX, k = Math.floor( z / V ) - fullZ; if ( i >= 0 && k >= 0 && i < fullW - 1 && k < fullW - 1 ) { const g = ( y - Y0 ) / V, j = g <= 0 ? 0 : g >= NY - 1.001 ? NY - 2 : Math.floor( g ), f = full[ ( k * NY + j ) * fullW + i ]; if ( f !== 1 && ( live || x > 40 ) ) return f === 2; } return sample( x, y, z ) > 0; };
+const inRock = ( x, y, z ) => { const i = Math.floor( ( x - at3.x ) / at3.V ), k = Math.floor( ( z - at3.z ) / at3.V ); if ( i >= 0 && k >= 0 && i < fullW - 1 && k < fullW - 1 ) { const g = ( y - Y0 ) / at3.VY, j = g <= 0 ? 0 : g >= NY - 1.001 ? NY - 2 : Math.floor( g ), f = full[ ( k * NY + j ) * fullW + i ]; if ( f !== 1 ) return f === 2; } return sample( x, y, z ) > 0; };
 // Surface nets, cut into chunks so each one can be placed at its nearest copy to the camera.
 let B9 = new Float32Array( 9 * 150000 ), I3 = new Uint32Array( 3 * 250000 ); const more = a => { const b = new a.constructor( a.length * 2 ); b.set( a ); return b; };
-export const tidy = () => { B9 = I3 = full = null; }; // once the world is built
+export const tidy = () => { B9 = I3 = full = work = null; }; // once the world is built
 export function buildTerrain( isle = - 1 ) {
 	const C = 16, W = C + 2; let nv = 0, ni = 0;
 	const map = new Int32Array( W * W * NY ), e = .7, dirs = new Float64Array( 48 );
 	for ( let i = 0; i < 16; i ++ ) { const y = 1 - ( i + .5 ) / 8, r = Math.sqrt( 1 - y * y ), a = i * 2.39996; dirs[ i * 3 ] = Math.cos( a ) * r; dirs[ i * 3 + 1 ] = y; dirs[ i * 3 + 2 ] = Math.sin( a ) * r; }
-	if ( isle < 0 ) chart( den, N, 0, 0 ); else chart( work, BN, BI, BK );
+	const M = MODELS[ isle ], Vx = M ? M.V : V, Vy = M ? M.VY : V, X0 = M ? M.bx - Vx : 0, Z0 = M ? M.bz - Vx : 0, n0 = M ? 1 : 0, nc = M ? M.Q : N, was = forced; if ( ! M ) forced = BASE; Object.assign( at3, { x: X0, z: Z0, V: Vx, VY: Vy } ); chart( M ? work : den, M ? M.N : N );
 	const cor = new Float64Array( 8 );
-	const [ x0, z0, nc ] = isle < 0 ? [ 0, 0, N ] : [ BI, BK, BN ], TT = isle < 0 ? null : VT[ isle ];
-	for ( let cz = z0; cz < z0 + nc; cz += C ) for ( let cx = x0; cx < x0 + nc; cx += C ) {
-		if ( isle < 0 && mod( cx - BI ) < BN && mod( cz - BK ) < BN ) continue; map.fill( - 1 );
+	const TT = M ? VT[ isle ] : topY, wide = M ? M.N : N;
+	for ( let cz = n0; cz < n0 + nc; cz += C ) for ( let cx = n0; cx < n0 + nc; cx += C ) {
+		map.fill( - 1 ); const eX = M && cx + C >= n0 + nc ? C + 1 : C, eZ = M && cz + C >= n0 + nc ? C + 1 : C; // a block ends one cell further out
 		let mx = ( cx + C / 2 ) * V, mz = ( cz + C / 2 ) * V, top = 0;
-		for ( let k = - 1; k <= C + 1; k ++ ) for ( let i = - 1; i <= C + 1; i ++ ) { const p = mod( cx + i - BI ), q = mod( cz + k - BK ); top = Math.max( top, ( TT && p < BN && q < BN ? TT[ q * BN + p ] : topY[ mod( cz + k ) * N + mod( cx + i ) ] ) - Y0 ); } top = Math.min( NY - 1, Math.ceil( top / V ) + 2 );
-		if ( isle >= 0 ) { mx = ISLE[ 0 ]; mz = ISLE[ 1 ]; } // an island moves as one piece
+		for ( let k = - 1; k <= C + 1; k ++ ) for ( let i = - 1; i <= C + 1; i ++ ) top = Math.max( top, TT[ M ? ( cz + k ) * wide + cx + i : mod( cz + k ) * N + mod( cx + i ) ] - Y0 ); top = Math.min( NY - 1, Math.ceil( top / Vy ) + 2 );
+		if ( M ) { mx = M.x; mz = M.z; } // an island moves as one piece
 		for ( let k = - 1; k <= C; k ++ ) for ( let i = - 1; i <= C; i ++ ) { column1( cx + i, cz + k ); const F0 = colF, O0 = colO, S0 = colS; column1( cx + i + 1, cz + k ); const F1 = colF, O1 = colO, S1 = colS; column1( cx + i, cz + k + 1 ); const F2 = colF, O2 = colO, S2 = colS; column1( cx + i + 1, cz + k + 1 ); const F3 = colF, O3 = colO, S3 = colS; let low = ( F0[ O0 ] > 0 ? 1 : 0 ) | ( F1[ O1 ] > 0 ? 2 : 0 ) | ( F2[ O2 ] > 0 ? 16 : 0 ) | ( F3[ O3 ] > 0 ? 32 : 0 ); for ( let j = 0; j < top; j ++ ) {
 			const J = j + 1, high = ( F0[ O0 + J * S0 ] > 0 ? 1 : 0 ) | ( F1[ O1 + J * S1 ] > 0 ? 2 : 0 ) | ( F2[ O2 + J * S2 ] > 0 ? 16 : 0 ) | ( F3[ O3 + J * S3 ] > 0 ? 32 : 0 ), m = low | high << 2; low = high;
 			if ( m === 0 || m === 255 ) continue;
 			cor[ 0 ] = F0[ O0 + j * S0 ]; cor[ 1 ] = F1[ O1 + j * S1 ]; cor[ 2 ] = F0[ O0 + J * S0 ]; cor[ 3 ] = F1[ O1 + J * S1 ]; cor[ 4 ] = F2[ O2 + j * S2 ]; cor[ 5 ] = F3[ O3 + j * S3 ]; cor[ 6 ] = F2[ O2 + J * S2 ]; cor[ 7 ] = F3[ O3 + J * S3 ];
 			let sx = 0, sy = 0, sz = 0, n = 0;
 			for ( let a = 0; a < 8; a ++ ) for ( let b = 0; b < 3; b ++ ) { const o = a | ( 1 << b ); if ( o === a || ( ( m >> a ) & 1 ) === ( ( m >> o ) & 1 ) ) continue; const t = cor[ a ] / ( cor[ a ] - cor[ o ] ); sx += ( a & 1 ) + ( b === 0 ? t : 0 ); sy += ( ( a >> 1 ) & 1 ) + ( b === 1 ? t : 0 ); sz += ( a >> 2 ) + ( b === 2 ? t : 0 ); n ++; }
-			const x = ( cx + i + sx / n ) * V, y = Y0 + ( j + sy / n ) * V, z = ( cz + k + sz / n ) * V;
+			const x = X0 + ( cx + i + sx / n ) * Vx, y = Y0 + ( j + sy / n ) * Vy, z = Z0 + ( cz + k + sz / n ) * Vx;
 			let gx = sample( x - e, y, z ) - sample( x + e, y, z ), gy = sample( x, y - e, z ) - sample( x, y + e, z ), gz = sample( x, y, z - e ) - sample( x, y, z + e );
 			const l = Math.hypot( gx, gy, gz ) || 1; gx /= l; gy /= l; gz /= l;
 			let occ = 0, tot = 0;
@@ -197,29 +190,28 @@ export function buildTerrain( isle = - 1 ) {
 		} }
 		const at = ( i, j, k ) => map[ ( ( k + 1 ) * W + i + 1 ) * NY + j ];
 		const quad = ( a, b, c, d, f ) => { if ( a < 0 || b < 0 || c < 0 || d < 0 ) return; if ( ni + 6 > I3.length ) I3 = more( I3 ); const o = ni; ni += 6; I3[ o ] = I3[ o + 3 ] = a; if ( f ) { I3[ o + 1 ] = b; I3[ o + 2 ] = I3[ o + 4 ] = c; I3[ o + 5 ] = d; } else { I3[ o + 1 ] = I3[ o + 5 ] = c; I3[ o + 2 ] = b; I3[ o + 4 ] = d; } };
-		for ( let k = 0; k < C; k ++ ) for ( let i = 0; i < C; i ++ ) { column1( cx + i, cz + k ); const F0 = colF, O0 = colO, S0 = colS; column1( cx + i + 1, cz + k ); const F1 = colF, O1 = colO, S1 = colS; column1( cx + i, cz + k + 1 ); const F2 = colF, O2 = colO, S2 = colS; for ( let j = 1; j < top; j ++ ) {
+		for ( let k = 0; k < eZ; k ++ ) for ( let i = 0; i < eX; i ++ ) { column1( cx + i, cz + k ); const F0 = colF, O0 = colO, S0 = colS; column1( cx + i + 1, cz + k ); const F1 = colF, O1 = colO, S1 = colS; column1( cx + i, cz + k + 1 ); const F2 = colF, O2 = colO, S2 = colS; for ( let j = 1; j < top; j ++ ) {
 			const s = F0[ O0 + j * S0 ] > 0;
 			if ( s !== F1[ O1 + j * S1 ] > 0 ) quad( at( i, j - 1, k - 1 ), at( i, j, k - 1 ), at( i, j, k ), at( i, j - 1, k ), s );
 			if ( s !== F0[ O0 + ( j + 1 ) * S0 ] > 0 ) quad( at( i - 1, j, k - 1 ), at( i - 1, j, k ), at( i, j, k ), at( i, j, k - 1 ), s );
 			if ( s !== F2[ O2 + j * S2 ] > 0 ) quad( at( i - 1, j - 1, k ), at( i, j - 1, k ), at( i, j, k ), at( i - 1, j, k ), s );
 		} }
 	}
-	const pos = new Float32Array( nv * 3 ), nor = new Float32Array( nv * 3 ), ctr = new Float32Array( nv * 2 ), ao = new Float32Array( nv ); for ( let i = 0, o = 0; i < nv; i ++, o += 9 ) { const p = i * 3; pos[ p ] = B9[ o ]; pos[ p + 1 ] = B9[ o + 1 ]; pos[ p + 2 ] = B9[ o + 2 ]; nor[ p ] = B9[ o + 3 ]; nor[ p + 1 ] = B9[ o + 4 ]; nor[ p + 2 ] = B9[ o + 5 ]; ctr[ i * 2 ] = B9[ o + 6 ]; ctr[ i * 2 + 1 ] = B9[ o + 7 ]; ao[ i ] = B9[ o + 8 ]; }
+	forced = was; const pos = new Float32Array( nv * 3 ), nor = new Float32Array( nv * 3 ), ctr = new Float32Array( nv * 2 ), ao = new Float32Array( nv ); for ( let i = 0, o = 0; i < nv; i ++, o += 9 ) { const p = i * 3; pos[ p ] = B9[ o ]; pos[ p + 1 ] = B9[ o + 1 ]; pos[ p + 2 ] = B9[ o + 2 ]; nor[ p ] = B9[ o + 3 ]; nor[ p + 1 ] = B9[ o + 4 ]; nor[ p + 2 ] = B9[ o + 5 ]; ctr[ i * 2 ] = B9[ o + 6 ]; ctr[ i * 2 + 1 ] = B9[ o + 7 ]; ao[ i ] = B9[ o + 8 ]; }
 	return { pos, nor, ctr, ao, idx: I3.slice( 0, ni ) };
 }
 // Sun shadow: for each sun ray, the height of the highest thing that blocks it. Everything below is in shade.
 // One map for the repeating seabed, and a smaller one per island laid over it.
-export const SM = 768, SN = 560, SU = 384, SV = - 252;
-const kx = SUN[ 0 ] / SUN[ 1 ], kz = SUN[ 2 ] / SUN[ 1 ], sc = SM / L, ms = a => { a = ( a | 0 ) % SM; return a < 0 ? a + SM : a; };
-const disc = ( x, y, z, r, f ) => { const u = ( x - kx * slant( y ) ) * sc, v = ( z - kz * slant( y ) ) * sc, q = r * sc; for ( let b = Math.floor( v - q ); b <= v + q; b ++ ) for ( let a = Math.floor( u - q ); a <= u + q; a ++ ) if ( Math.hypot( a + .5 - u, b + .5 - v ) <= q + .7 ) f( a, b, y ); };
-const edge = ( get, put, i0, k0, n, skip ) => { for ( let k = k0; k < k0 + n; k ++ ) for ( let i = i0; i < i0 + n; i ++ ) { if ( skip && skip( i, k ) ) continue; for ( let j = NY - 2; j > 0; j -- ) { const a = get( i, j, k ); if ( a > 0 && ( get( i, j + 1, k ) <= 0 || get( i + 1, j, k ) <= 0 || get( i - 1, j, k ) <= 0 || get( i, j, k + 1 ) <= 0 || get( i, j, k - 1 ) <= 0 ) ) { const b = get( i, j + 1, k ); put( i * V, Y0 + ( j + ( b <= 0 ? a / ( a - b ) : .5 ) ) * V, k * V, V * .62 ); } } } };
+export const SM = 768, SN = 704, SPAN = 20, isleMap = M => ( { x: M.bx - 6, z: M.bz - 14, q: ( M.W + SPAN ) / SN } ); // the island's map starts here and has texels of q metres: wider than its block, since shadows lean
+const kx = SUN[ 0 ] / SUN[ 1 ], kz = SUN[ 2 ] / SUN[ 1 ], ms = a => { a = ( a | 0 ) % SM; return a < 0 ? a + SM : a; };
+const disc = ( x, y, z, r, sc, ox, oz, f ) => { const u = ( x - kx * slant( y ) - ox ) * sc, v = ( z - kz * slant( y ) - oz ) * sc, q = r * sc; for ( let b = Math.floor( v - q ); b <= v + q; b ++ ) for ( let a = Math.floor( u - q ); a <= u + q; a ++ ) if ( Math.hypot( a + .5 - u, b + .5 - v ) <= q + .7 ) f( a, b, y ); };
+const edge = ( F, w, wrap, vx, vy, ox, oz, put ) => { const m = i => wrap ? mod( i ) : i, e = wrap ? 0 : 1, at = ( i, j, k ) => F[ ( m( k ) * NY + j ) * w + m( i ) ]; for ( let k = e; k < w - e; k ++ ) for ( let i = e; i < w - e; i ++ ) for ( let j = NY - 2; j > 0; j -- ) { const a = at( i, j, k ); if ( a > 0 && ( at( i, j + 1, k ) <= 0 || at( i + 1, j, k ) <= 0 || at( i - 1, j, k ) <= 0 || at( i, j, k + 1 ) <= 0 || at( i, j, k - 1 ) <= 0 ) ) { const b = at( i, j + 1, k ); put( ox + i * vx, Y0 + ( j + ( b <= 0 ? a / ( a - b ) : .5 ) ) * vy, oz + k * vx, Math.max( vx, vy ) * .62 ); } } };
 export function buildShadow() {
-	const h = new Float32Array( SM * SM ).fill( - 60 ), set = ( a, b, y ) => { const t = ms( b ) * SM + ms( a ); if ( h[ t ] < y ) h[ t ] = y; }, put = ( x, y, z, r ) => disc( x, y, z, r, set );
-	edge( ( i, j, k ) => den[ id( i, j, k ) ], put, 0, 0, N, ( i, k ) => mod( i - BI ) < BN && mod( k - BK ) < BN );
-	return { h, put };
+	const h = new Float32Array( SM * SM ).fill( - 60 ), set = ( a, b, y ) => { const t = ms( b ) * SM + ms( a ); if ( h[ t ] < y ) h[ t ] = y; }, put = ( x, y, z, r ) => disc( x, y, z, r, SM / L, 0, 0, set );
+	edge( den, N, true, V, V, 0, 0, put ); return { h, put };
 }
-export function isleShadow( base, k ) {
-	const h = new Float32Array( SN * SN ), D = VD[ k ], set = ( a, b, y ) => { a -= SU; b -= SV; if ( a < 0 || b < 0 || a >= SN || b >= SN ) return; const t = b * SN + a; if ( h[ t ] < y ) h[ t ] = y; }, put = ( x, y, z, r ) => disc( x, y, z, r, set );
-	for ( let b = 0; b < SN; b ++ ) for ( let a = 0; a < SN; a ++ ) h[ b * SN + a ] = base[ ms( b + SV ) * SM + ms( a + SU ) ];
-	edge( ( i, j, c ) => D[ ( ( c - BK ) * NY + j ) * BN + i - BI ], put, BI + 1, BK + 1, BN - 2 ); return { h, put };
+export function isleShadow( base, m ) { // base: the seabed's own shade, for what stands outside the block
+	const M = MODELS[ m ], { x: ox, z: oz, q } = isleMap( M ), h = new Float32Array( SN * SN ), set = ( a, b, y ) => { if ( a < 0 || b < 0 || a >= SN || b >= SN ) return; const t = b * SN + a; if ( h[ t ] < y ) h[ t ] = y; }, put = ( x, y, z, r ) => disc( x, y, z, r, 1 / q, ox, oz, set );
+	for ( let b = 0; b < SN; b ++ ) for ( let a = 0; a < SN; a ++ ) { const x = ox + ( a + .5 ) * q, z = oz + ( b + .5 ) * q; h[ b * SN + a ] = M.W > 108 && Math.hypot( wrapd( x - VOLC[ 0 ] ), wrapd( z - VOLC[ 1 ] ) ) < 34 ? - 60 : base[ ms( Math.floor( z * SM / L ) ) * SM + ms( Math.floor( x * SM / L ) ) ]; }
+	edge( VD[ m ], M.N, false, M.V, M.VY, M.bx - M.V, M.bz - M.V, put ); return { h, put };
 }

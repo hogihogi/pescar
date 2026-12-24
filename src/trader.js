@@ -8,7 +8,7 @@ import { GOLD_YEN, NAMES, RODS, grade, rarity, stars, yen } from './shop.js';
 const $ = i => document.getElementById( i ), el = ( t, c, s ) => { const e = document.createElement( t ); if ( c ) e.className = c; if ( s ) e.textContent = s; return e; };
 const HOLA = [ '¡Hola! いい魚は釣れたか？', 'よう、来たな。獲物を見せてくれ。', '今日の海は機嫌がいい。釣れてるか？' ];
 const ASIDE = [ 'おっと、もう朝か。ここの夜は短いな。', 'お前さん、指は五本か。竿を握るにはちょうどいい数だ。', 'すまん、遠くの声を聞いていた。で、魚は？' ];
-const RELIC = { ring: 'その環、どこで釣った？ ……いや、いい。持っていてくれ。昔なじみの道具に、よく似ていただけだ。', disc: 'さっきの空、その円盤だな。匂いでわかる。昔は天気も、もう少し聞き分けがよかったもんだ。', stone: '浮き石か。降りるときは膝を曲げろよ。最初はみんな、そこで痛い目を見るんだ。', wedge: 'その楔、冷たいだろう。売れとは言わんよ。値段のつけ方を、もう忘れちまった。' };
+const RELIC = { ring: 'その環、どこで釣った？ ……いや、いい。持っていてくれ。昔なじみの道具に、よく似ていただけだ。', disc: 'さっきの空、その翅だな。匂いでわかる。昔は天気も、もう少し聞き分けがよかったもんだ。', stone: '浮き石か。降りるときは膝を曲げろよ。最初はみんな、そこで痛い目を見るんだ。', wedge: 'その結晶、冷たいだろう。売れとは言わんよ。値段のつけ方を、もう忘れちまった。', flower: 'その花、目を細めて見てみな。どこも裏返っちゃいない。……おれの見方が古いだけか。', rocker: '帳場に置くのはやめてくれ。起き上がるたびに、手を止めて見ちまう。', jar: 'その壺に酒は入れるなよ。前に一度やって、床まで飲ませちまったんだ。', grain: 'いい鋼だ。模様を目で追うのは、ほどほどにな。追いつけたやつの話は聞かない。' };
 export function createTrader( { add, cam, hut, fishing, purse, quests, gain = () => {} } ) {
 	const priceOf = f => purse.worth( f ), cost = r => purse.cost( r.price );
 	const who = createPerson( { add, cam, at: hut, m: hombre( hut.lift ) } ); let open = false, hi = 0;
