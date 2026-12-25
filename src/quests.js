@@ -27,9 +27,10 @@ export function ask( level, { lava = false, not = [], rnd = Math.random } = {} )
 		q.money = Math.round( ( worth * 1.35 + casts * ( 55 + 6 * Math.min( level, 40 ) ) ) / 50 ) * 50; q.xp = Math.round( 12 + casts * ( 7 + .35 * Math.min( level, 60 ) ) ); q.word = pick( WORDS[ type ], rnd ); return q; }
 	return { type: 'water', w: 'sea', n: 3, money: 1500, xp: 40, word: WORDS.water[ 0 ] };
 }
-const sound = q => q && ( q.rest > 0 || q.n > 0 && q.money > 0 && q.xp > 0 && ( q.type === 'kind' ? q.k in NAMES : q.type === 'water' ? q.w in PLACES : q.type === 'size' ? q.cm > 0 : q.type === 'star' && q.star > 0 ) );
+const upTo = ( v, top ) => Number.isInteger( v ) && v > 0 && v <= top, own = ( o, k ) => typeof k === 'string' && Object.hasOwn( o, k );
+const sound = q => q && ( upTo( q.rest, REFUSED ) || upTo( q.n, 9 ) && upTo( q.money, 1e7 ) && upTo( q.xp, 1e6 ) && typeof q.word === 'string' && ( q.type === 'kind' ? own( NAMES, q.k ) : q.type === 'water' ? own( PLACES, q.w ) : q.type === 'size' ? upTo( q.cm, 600 ) : q.type === 'star' && upTo( q.star, 5 ) ) );
 export function openQuests( store, purse, rnd = Math.random ) {
-	let list = [], done = 0; try { const s = JSON.parse( store.getItem( STORE ) ); if ( Array.isArray( s?.list ) ) list = s.list.slice( 0, SLOTS ).filter( sound ); if ( s?.done > 0 ) done = Math.floor( s.done ); } catch { /* start afresh */ }
+	let list = [], done = 0; try { const s = JSON.parse( store.getItem( STORE ) ); if ( Array.isArray( s?.list ) ) list = s.list.slice( 0, SLOTS ).filter( sound ); if ( s?.done > 0 && s.done < 1e12 ) done = Math.floor( s.done ); } catch { /* start afresh */ }
 	const save = () => { try { store.setItem( STORE, JSON.stringify( { list, done } ) ); } catch { /* private mode: keep them for this visit only */ } }, fresh = () => ask( purse.level, { lava: purse.leftOf( 'flame' ) > 0, not: list.filter( q => q?.type ), rnd } );
 	while ( list.length < SLOTS ) list.push( fresh() ); save();
 	/** The fish that would be handed over: of those that will do, the least worth. */

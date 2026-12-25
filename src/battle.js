@@ -53,12 +53,12 @@ export function command( b, c, rnd = Math.random ) {
 			if ( ! b.barbed ) slip = 1 - Math.pow( oddsFor( b.size ), Math.min( b.damage, b.hp ) / b.max * SLIP[ b.mood ][ c ] * b.rod.slip * ( b.limber || b.gilt ? .4 : 1 ) / ( b.rod.beam || 1 ) ); // light slides off a hard fish
 		}
 	} else b.slack = 0;
-	if ( slip && rnd() < slip ) { b.damage = 0; b.result = 'unhooked'; return b; }
+	if ( slip && rnd() < slip ) { b.damage = 0; b.tension = Math.min( 100, b.tension ); b.result = 'unhooked'; return b; }
 	b.hp = Math.max( 0, Math.min( b.max, b.hp - b.damage ) );
 	if ( b.burn && b.hp ) { b.burn --; b.scorch = Math.min( b.hp, Math.max( 1, Math.round( b.max * .07 ) ) ); b.hp -= b.scorch; }
 	if ( b.limber ) b.limber --; if ( b.barbed ) b.barbed --; if ( b.gilt && c !== EASE ) b.gilt --;
 	move?.does?.( b );
-	if ( b.hp === 0 ) b.result = 'caught'; else if ( b.tension >= 100 ) { b.tension = 100; b.result = 'snapped'; }
+	if ( b.hp === 0 ) b.result = 'caught'; else if ( b.tension >= 100 ) b.result = 'snapped'; b.tension = Math.min( 100, b.tension );
 	if ( b.result || move && b.held ) return b; // it has only just been frozen, put to sleep or blinded
 	// What holds the fish wears off: ice and blindness after their turns; sleep, once its sure turns are over, by the toss of a coin each turn.
 	if ( b.held || b.mood === ASLEEP ) { if ( b.held ) b.held --; if ( b.held || b.mood === ASLEEP && rnd() < .5 ) return b; b.woke = b.mood === FROZEN ? '氷が溶けた。' : b.mood === ASLEEP ? '魚が目を覚ました！' : ''; b.mood = CALM; }

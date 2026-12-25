@@ -11,7 +11,7 @@ export const RELICS = [
 	{ id: 'jar', name: '内のない壺', stuff: '未知の粘りもの', form: 'klein', glow: [ .5, 1, .4 ], note: '注いだ水が、いつのまにか外側を流れている。表と裏のさかい目はどこにもない。拭いても拭いても、ぬめりが取れない。', power: '眺めるためのもの' },
 	{ id: 'grain', name: '繰り返さない鋼', stuff: '未知の金属', form: 'quasi', glow: [ .8, .85, 1 ], note: '模様はどこも整っている。けれど、同じ並びは二度と出てこない。', power: '眺めるためのもの' },
 ], POWERS = RELICS.filter( r => r.act );
-const BY = Object.fromEntries( RELICS.map( r => [ r.id, r ] ) ); export const relicOf = id => BY[ id ] ?? null;
+const BY = Object.fromEntries( RELICS.map( r => [ r.id, r ] ) ); export const relicOf = id => typeof id === 'string' && Object.hasOwn( BY, id ) ? BY[ id ] : null;
 // Chance that the hook finds a relic, by the kind of water: they collect where water has dug deepest, and where the earth is open.
 export const FIND = { sea: .010, river: .010, pond: .010, marsh: .010, swamp: .010, plunge: .020, spring: .020, delta: .010, lava: .020 };
 /** The next relic: one that is not owned yet, or null when all of them are. */

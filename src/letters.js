@@ -74,7 +74,7 @@ export const LETTERS = [
 	DEEP( 'log', '観測　四万八百十一日目', '帰りの窓は、閉じた。\n次に開くのは、こちらの暦で七千万年ほど先になる。\n\nはじめのうちは日を数えていた。いまは魚を数えている。\n\nここの生きものは、息を止めてまで水の中をのぞく。\nあの顔が好きだ。\n\n報告は、もう送っていない。\n送るとしても、一行で足りる。\n\n「異状なし。よく釣れる」' ),
 	DEEP( 'hat', '帽子', '帽子の下のことは、だれにもきかれない。\nきかれないので、言わないでいる。\nうそをついているわけではない、と毎晩思う。\n\n正体というものは、隠している側にも、\nだんだんわからなくなる。\n\n毎朝おなじ浜に立ち、来た人にあいさつをする。\nそれを百年つづけたら、\nわたしはもう、あいさつをする者だ。' ),
 ];
-const BY = Object.fromEntries( LETTERS.map( l => [ l.id, l ] ) ); export const letterOf = id => BY[ id ] ?? null;
+const BY = Object.fromEntries( LETTERS.map( l => [ l.id, l ] ) ); export const letterOf = id => typeof id === 'string' && Object.hasOwn( BY, id ) ? BY[ id ] : null;
 // Chance that the hook finds a bottle instead of a fish, by the kind of water: they drift on the sea, a few are washed up the rivers.
 export const DRIFT = { sea: .02, river: .008, pond: .005, marsh: .005, swamp: .005, plunge: .005, spring: .005, delta: .014, lava: 0 }, DEPTH = .18;
 /** The letter in the next bottle: one that has not been read yet, as long as there are any. */
