@@ -184,6 +184,7 @@ export function redweed( q, seed ) { // feathery red algae
 	return B.done();
 }
 export const WEEDS = { ulva, dasyclad, redweed };
+export { leaflet, mixc, polar, pick };
 export const PLANTS = { araucaria, ginkgo, cheirolepid, treefern, cycad, williamsonia, fern, umbrella, horsetail, moss };
 // ---------- Wet ground.
 // Swamp conifer standing on a tangle of prop roots: umber bark, grey-brown roots, moss on whatever faces up.
